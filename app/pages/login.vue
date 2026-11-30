@@ -1,12 +1,25 @@
 <template>
-  <UCard>
+  <UCard
+    class="overflow-hidden border-t-4 border-t-blue-600 bg-white shadow-xl shadow-slate-900/5 ring-1 ring-slate-200 dark:border-t-blue-500 dark:bg-slate-900 dark:ring-slate-800"
+    :ui="{
+      header: 'border-b border-slate-100 dark:border-slate-800',
+      footer: 'bg-slate-50/60 dark:bg-slate-950/40 border-t border-slate-100 dark:border-slate-800'
+    }"
+  >
     <template #header>
-      <h2 class="text-lg font-semibold text-highlighted">
-        Masuk
-      </h2>
-      <p class="text-sm text-muted">
-        Gunakan email dan kata sandi akun Anda.
-      </p>
+      <div class="flex items-start gap-3.5">
+        <span class="flex size-11 shrink-0 items-center justify-center rounded-xl bg-blue-600 text-white shadow-sm">
+          <UIcon name="i-lucide-log-in" class="size-5" />
+        </span>
+        <div>
+          <h2 class="text-xl font-bold tracking-tight text-slate-900 dark:text-white">
+            Masuk ke Akun Anda
+          </h2>
+          <p class="mt-0.5 text-sm text-slate-500 dark:text-slate-400">
+            Gunakan email dan kata sandi yang terdaftar.
+          </p>
+        </div>
+      </div>
     </template>
 
     <UAlert
@@ -31,6 +44,8 @@
         <UInput
           v-model="state.email"
           type="email"
+          size="lg"
+          icon="i-lucide-mail"
           autocomplete="email"
           inputmode="email"
           placeholder="nama@contoh.ac.id"
@@ -41,6 +56,8 @@
         <UInput
           v-model="state.kata_sandi"
           :type="tampilSandi ? 'text' : 'password'"
+          size="lg"
+          icon="i-lucide-lock"
           autocomplete="current-password"
           placeholder="Masukkan kata sandi"
           class="w-full"
@@ -58,9 +75,27 @@
           </template>
         </UInput>
       </FormField>
-      <UButton type="submit" block label="Masuk" :loading="memuat" />
+      <div class="pt-1">
+        <UButton
+          type="submit"
+          size="lg"
+          block
+          icon="i-lucide-arrow-right"
+          trailing
+          label="Masuk"
+          :loading="memuat"
+        />
+      </div>
     </UForm>
-    <!-- TODO (Sprint 1, KF-02.1): tautan ke /daftar setelah halaman registrasi dibuat -->
+
+    <template #footer>
+      <p class="text-center text-sm text-muted">
+        Belum punya akun?
+        <ULink to="/daftar" class="font-semibold text-primary hover:underline">
+          Daftar sebagai anggota
+        </ULink>
+      </p>
+    </template>
   </UCard>
 </template>
 

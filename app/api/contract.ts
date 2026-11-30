@@ -15,6 +15,16 @@ export interface LoginRequest {
   kata_sandi: string
 }
 
+// Body POST /auth/register (kontrak dari back-end): nama 2-150 (dipangkas), email valid maks 150
+// (disimpan huruf kecil, unik), kata_sandi 8-72, no_kontak opsional 8-20 karakter [angka spasi + -].
+// ASUMSI: respons sukses tidak dipakai; pengguna diarahkan ke login (Sprint 0).
+export interface RegistrasiRequest {
+  nama: string
+  email: string
+  kata_sandi: string
+  no_kontak?: string
+}
+
 // ASUMSI: bentuk data pengguna pada respons login dan GET /auth/me.
 export interface PenggunaRespons {
   id_pengguna?: number
