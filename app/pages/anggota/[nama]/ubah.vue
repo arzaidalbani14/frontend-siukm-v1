@@ -5,7 +5,7 @@
       :deskripsi="anggota ? `Perbarui biodata dan status untuk ${anggota.nama}` : 'Memuat data anggota...'"
       :breadcrumb="[
         { label: 'Daftar Anggota', to: '/anggota' },
-        { label: anggota?.nama ?? 'Profil Anggota', to: `/anggota/${idAnggota}` },
+        { label: anggota?.nama ?? 'Profil Anggota', to: anggota ? urlAnggota(anggota.nama) : undefined },
         { label: 'Ubah Anggota' }
       ]"
     />
@@ -25,6 +25,18 @@
         <USkeleton v-for="n in 5" :key="n" class="h-10 w-full" />
       </div>
     </UCard>
+
+    <PilihAnggotaSama v-else-if="kandidat.length > 0" :kandidat="kandidat" @pilih="pilih" />
+
+    <UAlert
+      v-else-if="tidakDitemukan"
+      color="warning"
+      variant="subtle"
+      icon="i-lucide-user-x"
+      title="Anggota tidak ditemukan"
+      description="Tidak ada anggota dengan nama tersebut. Periksa kembali nama pada alamat halaman."
+      :actions="[{ label: 'Kembali ke daftar', color: 'warning', variant: 'outline', to: '/anggota' }]"
+    />
 
     <UCard v-else-if="anggota">
       <UAlert
@@ -129,7 +141,7 @@
         </FormField>
 
         <div class="flex items-center justify-end gap-2 border-t border-default pt-4">
-          <UButton :to="`/anggota/${idAnggota}`" color="neutral" variant="outline" label="Batal" />
+          <UButton :to="urlAnggota(anggota.nama)" color="neutral" variant="outline" label="Batal" />
           <UButton type="submit" icon="i-lucide-save" label="Simpan Perubahan" :loading="menyimpan" />
         </div>
       </UForm>
@@ -148,9 +160,10 @@ definePageMeta({ permissions: ['ANGGOTA_KELOLA'] })
 useHead({ title: 'Ubah Anggota' })
 
 const route = useRoute()
-const idAnggota = computed(() => String(route.params.id))
+const namaAnggota = computed(() => String(route.params.nama))
 
 const { keInputTanggalWib } = useFormat()
+const ingatAnggota = useIngatAnggota()
 const { konfirmasi } = useConfirm()
 const toast = useToast()
 
@@ -185,13 +198,9 @@ const state = reactive<Isian>({
   alamat: ''
 })
 
-const { data: hasil, pending, error, refresh } = await useApi(
-  () => `anggota-ubah-${idAnggota.value}`,
-  () => anggotaApi.detail(idAnggota.value),
-  { watch: [idAnggota] }
-)
-
-const anggota = computed(() => hasil.value?.data ?? null)
+// Id hanya dipakai di dalam kode untuk memanggil API; tidak ada di URL maupun tampilan.
+const { anggota, kandidat, idAnggota, tidakDitemukan, pending, error, refresh, pilih }
+  = useAnggotaDariNama(namaAnggota)
 
 watch(anggota, (a) => {
   if (!a) return
@@ -210,6 +219,8 @@ const galatUmum = ref('')
 const galatServer = ref<Record<string, string>>({})
 
 async function simpan(_e: FormSubmitEvent<Isian>) {
+  const id = idAnggota.value
+  if (!id) return
   if (anggota.value && state.status_akun === 'NONAKTIF' && anggota.value.status_akun === 'AKTIF') {
     const setuju = await konfirmasi({
       judul: 'Nonaktifkan Akun Login?',
@@ -224,7 +235,7 @@ async function simpan(_e: FormSubmitEvent<Isian>) {
   galatUmum.value = ''
   galatServer.value = {}
   try {
-    await anggotaApi.ubah(idAnggota.value, {
+    await anggotaApi.ubah(id, {
       nama: state.nama.trim(),
       email: state.email.trim(),
       nomor_anggota: state.nomor_anggota.trim() || null,
@@ -235,7 +246,9 @@ async function simpan(_e: FormSubmitEvent<Isian>) {
       alamat: state.alamat.trim() || null
     })
     toast.add({ title: 'Data anggota berhasil diperbarui.', color: 'success' })
-    await navigateTo(`/anggota/${idAnggota.value}`)
+    // Nama bisa berubah: ingat id untuk nama baru supaya halaman profil langsung termuat.
+    ingatAnggota(state.nama, id)
+    await navigateTo(urlAnggota(state.nama))
   } catch (e) {
     if (!isApiError(e)) {
       galatUmum.value = 'Terjadi kesalahan tak terduga. Silakan coba lagi.'

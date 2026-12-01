@@ -50,8 +50,9 @@
           <div>
             <NuxtLink
               v-if="punya('ANGGOTA_KELOLA')"
-              :to="`/anggota/${baris.id_anggota}`"
+              :to="urlAnggota(baris.nama as string)"
               class="font-medium text-primary hover:underline"
+              @click="ingatAnggota(baris.nama as string, baris.id_anggota as string)"
             >
               {{ baris.nama }}
             </NuxtLink>
@@ -88,21 +89,23 @@
         <template v-if="punya('ANGGOTA_KELOLA')" #aksi="{ baris }">
           <div class="flex items-center justify-end gap-1">
             <UButton
-              :to="`/anggota/${baris.id_anggota}`"
+              :to="urlAnggota(baris.nama as string)"
               color="neutral"
               variant="ghost"
               size="xs"
               icon="i-lucide-eye"
               aria-label="Lihat profil anggota"
               label="Profil"
+              @click="ingatAnggota(baris.nama as string, baris.id_anggota as string)"
             />
             <UButton
-              :to="`/anggota/${baris.id_anggota}/ubah`"
+              :to="urlAnggota(baris.nama as string, 'ubah')"
               color="neutral"
               variant="ghost"
               size="xs"
               icon="i-lucide-pencil"
               aria-label="Ubah anggota"
+              @click="ingatAnggota(baris.nama as string, baris.id_anggota as string)"
             />
             <UButton
               color="error"
@@ -134,6 +137,7 @@ const { tanggal } = useFormat()
 const { punya } = usePermission()
 const { konfirmasi } = useConfirm()
 const toast = useToast()
+const ingatAnggota = useIngatAnggota()
 
 const qInput = ref('')
 const qDebounced = refDebounced(qInput, 350)

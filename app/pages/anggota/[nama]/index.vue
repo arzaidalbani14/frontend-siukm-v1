@@ -11,16 +11,16 @@
       <template v-if="anggota" #aksi>
         <PermissionGate :permissions="['ROLE_KELOLA']">
           <UButton
-            :to="`/pengaturan/peran?id_pengguna=${encodeURIComponent(anggota.id_pengguna)}`"
             color="neutral"
             variant="outline"
             icon="i-lucide-shield-check"
             label="Atur Peran"
             size="sm"
+            @click="aturPeran"
           />
         </PermissionGate>
         <UButton
-          :to="`/anggota/${idAnggota}/ubah`"
+          :to="urlAnggota(anggota.nama, 'ubah')"
           color="primary"
           variant="outline"
           icon="i-lucide-pencil"
@@ -69,6 +69,18 @@
         <USkeleton class="h-36 w-full" />
       </div>
     </UCard>
+
+    <PilihAnggotaSama v-else-if="kandidat.length > 0" :kandidat="kandidat" @pilih="pilih" />
+
+    <UAlert
+      v-else-if="tidakDitemukan"
+      color="warning"
+      variant="subtle"
+      icon="i-lucide-user-x"
+      title="Anggota tidak ditemukan"
+      description="Tidak ada anggota dengan nama tersebut. Periksa kembali nama pada alamat halaman."
+      :actions="[{ label: 'Kembali ke daftar', color: 'warning', variant: 'outline', to: '/anggota' }]"
+    />
 
     <template v-else-if="anggota">
       <UCard>
@@ -172,19 +184,23 @@ import { anggotaApi } from '~/api/anggota'
 definePageMeta({ permissions: ['ANGGOTA_KELOLA'] })
 
 const route = useRoute()
-const idAnggota = computed(() => String(route.params.id))
+const namaAnggota = computed(() => String(route.params.nama))
 
 const { tanggal, tanggalWaktu } = useFormat()
 const { konfirmasi } = useConfirm()
 const toast = useToast()
 
-const { data: hasil, pending, error, refresh } = await useApi(
-  () => `anggota-detail-${idAnggota.value}`,
-  () => anggotaApi.detail(idAnggota.value),
-  { watch: [idAnggota] }
-)
+// Id hanya dipakai di dalam kode untuk memanggil API; tidak ada di URL maupun tampilan.
+const { anggota, kandidat, idAnggota, tidakDitemukan, pending, error, refresh, pilih }
+  = useAnggotaDariNama(namaAnggota)
 
-const anggota = computed(() => hasil.value?.data ?? null)
+// Perpindahan ke halaman peran tanpa menaruh id pengguna di URL (hanya lewat memori).
+const peranBukaPengguna = useState<string | null>('peran-buka-pengguna', () => null)
+async function aturPeran() {
+  if (!anggota.value) return
+  peranBukaPengguna.value = anggota.value.id_pengguna
+  await navigateTo('/pengaturan/peran')
+}
 
 useHead({
   title: computed(() => (anggota.value ? `${anggota.value.nama} - Anggota` : 'Profil Anggota'))
@@ -195,7 +211,7 @@ const menghapus = ref(false)
 const galatAksi = ref('')
 
 async function alihStatusKeanggotaan() {
-  if (!anggota.value) return
+  if (!anggota.value || !idAnggota.value) return
   const targetBaru = anggota.value.status_keanggotaan === 'AKTIF' ? 'NONAKTIF' : 'AKTIF'
   const setuju = await konfirmasi({
     judul: targetBaru === 'NONAKTIF' ? 'Nonaktifkan Keanggotaan?' : 'Aktifkan Keanggotaan?',
@@ -221,7 +237,7 @@ async function alihStatusKeanggotaan() {
 }
 
 async function hapusAnggota() {
-  if (!anggota.value) return
+  if (!anggota.value || !idAnggota.value) return
   const setuju = await konfirmasi({
     judul: 'Hapus Anggota?',
     pesan: `Data anggota "${anggota.value.nama}" beserta akun loginnya akan dihapus permanen. Tindakan ini tidak dapat dibatalkan.`,

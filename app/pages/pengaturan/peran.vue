@@ -208,8 +208,6 @@ definePageMeta({ permissions: ['ROLE_KELOLA'] })
 useHead({ title: 'Peran & Hak Akses' })
 
 const auth = useAuthStore()
-const route = useRoute()
-const router = useRouter()
 const { konfirmasi } = useConfirm()
 const toast = useToast()
 
@@ -350,12 +348,13 @@ async function simpanPeran() {
   }
 }
 
-// Buka otomatis bila halaman diakses dengan ?id_pengguna=... (mis. dari halaman Profil Anggota)
+// Buka otomatis bila datang dari halaman Profil Anggota. Id dititipkan lewat memori, bukan URL.
+const peranBukaPengguna = useState<string | null>('peran-buka-pengguna', () => null)
 onMounted(() => {
-  const idQuery = typeof route.query.id_pengguna === 'string' ? route.query.id_pengguna.trim() : ''
-  if (idQuery) {
-    void bukaModalPeran(idQuery)
-    void router.replace({ query: { ...route.query, id_pengguna: undefined } })
+  const id = peranBukaPengguna.value
+  if (id) {
+    peranBukaPengguna.value = null
+    void bukaModalPeran(id)
   }
 })
 </script>

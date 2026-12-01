@@ -194,6 +194,7 @@ const state = reactive<Isian>({
   alamat: ''
 })
 
+const ingatAnggota = useIngatAnggota()
 const tampilSandi = ref(false)
 const menyimpan = ref(false)
 const galatUmum = ref('')
@@ -215,7 +216,8 @@ async function simpan(_e: FormSubmitEvent<Isian>) {
       ...(state.alamat.trim() ? { alamat: state.alamat.trim() } : {})
     })
     toast.add({ title: 'Anggota berhasil ditambahkan.', color: 'success' })
-    await navigateTo(`/anggota/${res.data.id_anggota}`)
+    ingatAnggota(res.data.nama, res.data.id_anggota)
+    await navigateTo(urlAnggota(res.data.nama))
   } catch (e) {
     if (!isApiError(e)) {
       galatUmum.value = 'Terjadi kesalahan tak terduga. Silakan coba lagi.'
