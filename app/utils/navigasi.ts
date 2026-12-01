@@ -1,5 +1,5 @@
 // Menu sidebar. Disaring dari kode hak akses yang sama dengan guard halaman.
-// Tidak ada menu verifikasi pendaftaran dan panel notifikasi (CLAUDE.md bagian 3.2).
+// Tidak ada menu verifikasi pendaftaran dan panel notifikasi (CLAUDE.md bagian 3.2, docs/fe.md bagian 10).
 
 export interface ItemMenu {
   label: string
@@ -23,20 +23,20 @@ export const GRUP_MENU: GrupMenu[] = [
   {
     judul: 'Keanggotaan',
     item: [
-      { label: 'Daftar Anggota', to: '/anggota', ikon: 'i-lucide-users', izin: ['ANGGOTA_KELOLA'] },
+      { label: 'Daftar Anggota', to: '/anggota', ikon: 'i-lucide-users', izin: ['ANGGOTA_KELOLA', 'ANGGOTA_LIHAT'] },
       { label: 'Peran & Hak Akses', to: '/pengaturan/peran', ikon: 'i-lucide-shield-check', izin: ['ROLE_KELOLA'] }
     ]
   },
   {
     judul: 'Kegiatan',
     item: [
-      { label: 'Daftar Kegiatan', to: '/kegiatan', ikon: 'i-lucide-calendar-days', izin: ['KEGIATAN_LIHAT'] },
+      { label: 'Daftar Kegiatan', to: '/kegiatan', ikon: 'i-lucide-calendar-days', izin: ['KEGIATAN_LIHAT', 'KEGIATAN_KELOLA'] },
       { label: 'Rekap Kehadiran', to: '/presensi/rekap', ikon: 'i-lucide-clipboard-check', izin: ['PRESENSI_KELOLA', 'LAPORAN_PRESENSI'] }
     ]
   },
   {
     judul: null,
-    item: [{ label: 'Pengumuman', to: '/pengumuman', ikon: 'i-lucide-megaphone', izin: ['PENGUMUMAN_LIHAT'] }]
+    item: [{ label: 'Pengumuman', to: '/pengumuman', ikon: 'i-lucide-megaphone', izin: ['PENGUMUMAN_LIHAT', 'PENGUMUMAN_KELOLA'] }]
   },
   {
     judul: 'Keuangan',

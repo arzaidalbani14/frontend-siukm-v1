@@ -56,7 +56,7 @@
       </div>
     </aside>
 
-    <main class="flex-1 flex items-center justify-center p-4 py-8 sm:p-8 bg-slate-100 dark:bg-slate-950">
+    <main class="flex-1 flex items-center justify-center p-4 py-8 sm:p-8 bg-slate-50">
       <div class="w-full max-w-md">
         <slot />
       </div>

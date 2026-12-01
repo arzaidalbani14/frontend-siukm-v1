@@ -5,6 +5,9 @@ export default defineNuxtConfig({
   devtools: { enabled: false },
   devServer: { port: 3001 },
   modules: ['@nuxt/ui', '@pinia/nuxt', '@vueuse/nuxt', '@nuxt/eslint'],
+  ui: {
+    colorMode: false
+  },
   css: ['~/assets/css/main.css'],
   runtimeConfig: {
     public: {

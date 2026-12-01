@@ -1,9 +1,9 @@
 <template>
   <UCard
-    class="overflow-hidden border-t-4 border-t-blue-600 bg-white shadow-xl shadow-slate-900/5 ring-1 ring-slate-200 dark:border-t-blue-500 dark:bg-slate-900 dark:ring-slate-800"
+    class="overflow-hidden border-t-4 border-t-blue-600 bg-white shadow-xl shadow-slate-900/5 ring-1 ring-slate-200"
     :ui="{
-      header: 'border-b border-slate-100 dark:border-slate-800',
-      footer: 'bg-slate-50/60 dark:bg-slate-950/40 border-t border-slate-100 dark:border-slate-800'
+      header: 'border-b border-slate-100',
+      footer: 'bg-slate-50/60 border-t border-slate-100'
     }"
   >
     <template #header>
@@ -12,10 +12,10 @@
           <UIcon name="i-lucide-user-plus" class="size-5" />
         </span>
         <div>
-          <h2 class="text-xl font-bold tracking-tight text-slate-900 dark:text-white">
+          <h2 class="text-xl font-bold tracking-tight text-slate-900">
             Daftar Sebagai Anggota
           </h2>
-          <p class="mt-0.5 text-sm text-slate-500 dark:text-slate-400">
+          <p class="mt-0.5 text-sm text-slate-500">
             Isi data berikut untuk membuat akun baru.
           </p>
         </div>

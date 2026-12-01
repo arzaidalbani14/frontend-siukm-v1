@@ -1,8 +1,269 @@
 <template>
-  <HalamanKosong judul="Daftar Kegiatan" deskripsi="Jadwal kegiatan komunitas" />
+  <div class="space-y-6">
+    <HeaderHalaman
+      judul="Daftar Kegiatan"
+      deskripsi="Kelola jadwal kegiatan komunitas, sesi presensi, dan pembaruan status pelaksanaan"
+    >
+      <template #aksi>
+        <PermissionGate :permissions="['KEGIATAN_KELOLA']">
+          <UButton to="/kegiatan/tambah" icon="i-lucide-calendar-plus" label="Tambah Kegiatan" />
+        </PermissionGate>
+      </template>
+    </HeaderHalaman>
+
+    <UAlert
+      v-if="galatAksi"
+      color="error"
+      variant="subtle"
+      icon="i-lucide-circle-alert"
+      :description="galatAksi"
+    />
+
+    <UCard>
+      <DataTable
+        :kolom="kolom"
+        :baris="daftarBaris"
+        :memuat="pending"
+        :galat="error?.message ?? null"
+        :meta="hasil?.meta ?? null"
+        pencarian
+        :q="qInput"
+        placeholder-cari="Cari nama atau lokasi kegiatan..."
+        pesan-kosong="Belum ada kegiatan yang sesuai dengan filter."
+        kunci="id_kegiatan"
+        @update:q="qInput = $event"
+        @update:page="page = $event"
+        @ulang="refresh"
+      >
+        <template #filter>
+          <USelect
+            v-model="filterStatus"
+            :items="opsiStatus"
+            value-key="value"
+            label-key="label"
+            class="w-full sm:w-44"
+            aria-label="Filter status kegiatan"
+          />
+          <UInput
+            v-model="filterDari"
+            type="date"
+            class="w-full sm:w-40"
+            aria-label="Dari tanggal"
+          />
+          <UInput
+            v-model="filterSampai"
+            type="date"
+            class="w-full sm:w-40"
+            aria-label="Sampai tanggal"
+          />
+          <USelect
+            v-model="urut"
+            :items="opsiUrut"
+            value-key="value"
+            label-key="label"
+            class="w-full sm:w-36"
+            aria-label="Urutan kegiatan"
+          />
+          <UButton
+            v-if="adaFilterAktif"
+            color="neutral"
+            variant="ghost"
+            size="sm"
+            icon="i-lucide-x"
+            label="Reset"
+            @click="resetFilter"
+          />
+        </template>
+
+        <template #sel-nama_kegiatan="{ baris }">
+          <div class="space-y-0.5">
+            <NuxtLink
+              :to="`/kegiatan/${baris.id_kegiatan}`"
+              class="font-semibold text-primary hover:underline"
+            >
+              {{ baris.nama_kegiatan }}
+            </NuxtLink>
+            <p class="text-xs text-muted">
+              {{ baris.lokasi || 'Lokasi belum ditentukan' }}
+            </p>
+          </div>
+        </template>
+
+        <template #sel-jadwal="{ baris }">
+          <div class="text-xs sm:text-sm">
+            <p class="text-default">
+              {{ tanggalWaktu(baris.tanggal_mulai as string) }}
+            </p>
+            <p class="text-xs text-muted">
+              s.d. {{ tanggalWaktu(baris.tanggal_selesai as string) }}
+            </p>
+          </div>
+        </template>
+
+        <template #sel-status_kegiatan="{ baris }">
+          <div class="flex flex-wrap items-center gap-1.5">
+            <StatusBadge :status="baris.status_kegiatan as string" />
+            <UBadge
+              v-if="baris.sesi_presensi_dibuka"
+              color="success"
+              variant="outline"
+              size="xs"
+              label="Presensi Dibuka"
+            />
+          </div>
+        </template>
+
+        <template #sel-dibuat_oleh="{ baris }">
+          <span class="text-xs text-muted">
+            {{ (baris.dibuat_oleh as { nama?: string } | undefined)?.nama ?? '-' }}
+          </span>
+        </template>
+
+        <template #aksi="{ baris }">
+          <div class="flex flex-wrap items-center justify-end gap-1">
+            <UButton
+              :to="`/kegiatan/${baris.id_kegiatan}`"
+              color="neutral"
+              variant="ghost"
+              size="xs"
+              icon="i-lucide-eye"
+              label="Detail"
+            />
+            <PermissionGate :permissions="['PRESENSI_KELOLA', 'LAPORAN_PRESENSI']">
+              <UButton
+                :to="`/kegiatan/${baris.id_kegiatan}/presensi`"
+                color="primary"
+                variant="soft"
+                size="xs"
+                icon="i-lucide-clipboard-check"
+                label="Presensi"
+              />
+            </PermissionGate>
+            <PermissionGate :permissions="['KEGIATAN_KELOLA']">
+              <UButton
+                :to="`/kegiatan/${baris.id_kegiatan}/ubah`"
+                color="neutral"
+                variant="ghost"
+                size="xs"
+                icon="i-lucide-pencil"
+                aria-label="Ubah kegiatan"
+              />
+              <UButton
+                color="error"
+                variant="ghost"
+                size="xs"
+                icon="i-lucide-trash-2"
+                :loading="menghapusId === baris.id_kegiatan"
+                aria-label="Hapus kegiatan"
+                @click="konfirmasiHapus(baris as unknown as KegiatanItem)"
+              />
+            </PermissionGate>
+          </div>
+        </template>
+      </DataTable>
+    </UCard>
+  </div>
 </template>
 
 <script setup lang="ts">
-definePageMeta({ permissions: ['KEGIATAN_LIHAT'] })
+import { refDebounced } from '@vueuse/core'
+import { kegiatanApi } from '~/api/kegiatan'
+import type { KolomTabel } from '~/components/DataTable.vue'
+import type { KegiatanItem, StatusKegiatan } from '#shared/types/entitas'
+
+// KF-04.1, KF-04.2, KF-04.3: Daftar, filter, dan pengelolaan kegiatan.
+definePageMeta({ permissions: ['KEGIATAN_LIHAT', 'KEGIATAN_KELOLA'] })
 useHead({ title: 'Daftar Kegiatan' })
+
+const { tanggalWaktu } = useFormat()
+const { punya } = usePermission()
+const { konfirmasi } = useConfirm()
+const toast = useToast()
+
+const qInput = ref('')
+const qDebounced = refDebounced(qInput, 350)
+const filterStatus = ref<'SEMUA' | StatusKegiatan>('SEMUA')
+const filterDari = ref('')
+const filterSampai = ref('')
+const urut = ref<'terbaru' | 'terlama'>('terbaru')
+const page = ref(1)
+const limit = 20
+
+const opsiStatus = [
+  { label: 'Semua Status', value: 'SEMUA' },
+  { label: 'Terjadwal', value: 'TERJADWAL' },
+  { label: 'Berlangsung', value: 'BERLANGSUNG' },
+  { label: 'Selesai', value: 'SELESAI' },
+  { label: 'Dibatalkan', value: 'DIBATALKAN' }
+]
+
+const opsiUrut = [
+  { label: 'Terbaru', value: 'terbaru' },
+  { label: 'Terlama', value: 'terlama' }
+]
+
+const adaFilterAktif = computed(() =>
+  Boolean(qInput.value.trim() || filterStatus.value !== 'SEMUA' || filterDari.value || filterSampai.value || urut.value !== 'terbaru')
+)
+
+function resetFilter() {
+  qInput.value = ''
+  filterStatus.value = 'SEMUA'
+  filterDari.value = ''
+  filterSampai.value = ''
+  urut.value = 'terbaru'
+  page.value = 1
+}
+
+watch([qDebounced, filterStatus, filterDari, filterSampai, urut], () => {
+  page.value = 1
+})
+
+const kolom = computed<KolomTabel[]>(() => [
+  { key: 'nama_kegiatan', label: 'Kegiatan' },
+  { key: 'jadwal', label: 'Jadwal (WIB)' },
+  { key: 'status_kegiatan', label: 'Status' },
+  ...(punya('KEGIATAN_KELOLA') ? [{ key: 'dibuat_oleh', label: 'Pembuat' }] : [])
+])
+
+const { data: hasil, pending, error, refresh } = await useApi(
+  'kegiatan-daftar',
+  () => kegiatanApi.daftar({
+    q: qDebounced.value.trim() || undefined,
+    status: filterStatus.value === 'SEMUA' ? undefined : filterStatus.value,
+    dari: filterDari.value || undefined,
+    sampai: filterSampai.value || undefined,
+    urut: urut.value,
+    page: page.value,
+    limit
+  }),
+  { watch: [qDebounced, filterStatus, filterDari, filterSampai, urut, page] }
+)
+
+const daftarBaris = computed(() => (hasil.value?.data ?? []) as unknown as Record<string, unknown>[])
+
+const menghapusId = ref<string | null>(null)
+const galatAksi = ref('')
+
+async function konfirmasiHapus(kegiatan: KegiatanItem) {
+  const setuju = await konfirmasi({
+    judul: 'Hapus Kegiatan?',
+    pesan: `Kegiatan "${kegiatan.nama_kegiatan}" akan dihapus permanen. Jika sudah memiliki presensi, ubah status menjadi Dibatalkan.`,
+    labelYa: 'Ya, Hapus',
+    jenis: 'bahaya'
+  })
+  if (!setuju) return
+
+  menghapusId.value = kegiatan.id_kegiatan
+  galatAksi.value = ''
+  try {
+    const res = await kegiatanApi.hapus(kegiatan.id_kegiatan)
+    toast.add({ title: res.data.pesan || 'Kegiatan berhasil dihapus.', color: 'success' })
+    await refresh()
+  } catch (e) {
+    galatAksi.value = isApiError(e) ? e.message : 'Gagal menghapus kegiatan.'
+  } finally {
+    menghapusId.value = null
+  }
+}
 </script>

@@ -43,12 +43,42 @@ describe('redirect aman', () => {
   })
 })
 
-describe('normalisasi sesi (ASUMSI kontrak)', () => {
-  it('membaca respons login', () => {
-    const s = normalisasiSesi({ token: 't', pengguna: { email: 'a@b.c', nama: 'A', peran: 'ADMIN' }, hak_akses: ['DASHBOARD'] })
-    expect(s).toEqual({ token: 't', pengguna: { email: 'a@b.c', nama: 'A', peran: 'ADMIN' }, hakAkses: ['DASHBOARD'] })
+describe('KF-01 & KF-15: normalisasi sesi sesuai kontrak docs/fe.md', () => {
+  it('membaca respons POST /auth/login dengan hak_akses di dalam pengguna', () => {
+    const s = normalisasiSesi({
+      token: 'jwt-token',
+      tipe: 'Bearer',
+      berlaku: '1h',
+      pengguna: {
+        id_pengguna: '0136369d-f625-5ac7-854d-f28a94c51412',
+        email: 'ketua@contoh.ac.id',
+        nama: 'Ketua UKM',
+        peran: 'Admin/Pengurus',
+        hak_akses: ['DASHBOARD', 'ANGGOTA_KELOLA']
+      }
+    })
+    expect(s).toEqual({
+      token: 'jwt-token',
+      pengguna: {
+        id_pengguna: '0136369d-f625-5ac7-854d-f28a94c51412',
+        email: 'ketua@contoh.ac.id',
+        nama: 'Ketua UKM',
+        peran: 'Admin/Pengurus'
+      },
+      hakAkses: ['DASHBOARD', 'ANGGOTA_KELOLA']
+    })
   })
-  it('respons me tanpa token', () => {
-    expect(normalisasiSesi({ pengguna: { email: 'a@b.c' }, hak_akses: [] }).token).toBeNull()
+
+  it('membaca respons GET /auth/me langsung dari objek data pengguna', () => {
+    const s = normalisasiSesi({
+      id_pengguna: '0136369d-f625-5ac7-854d-f28a94c51412',
+      email: 'ketua@contoh.ac.id',
+      nama: 'Ketua UKM',
+      peran: 'Admin/Pengurus',
+      hak_akses: ['DASHBOARD', 'ROLE_KELOLA']
+    })
+    expect(s.token).toBeNull()
+    expect(s.pengguna.id_pengguna).toBe('0136369d-f625-5ac7-854d-f28a94c51412')
+    expect(s.hakAkses).toEqual(['DASHBOARD', 'ROLE_KELOLA'])
   })
 })

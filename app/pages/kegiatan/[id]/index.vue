@@ -1,0 +1,455 @@
+<template>
+  <div class="mx-auto max-w-5xl space-y-6">
+    <HeaderHalaman
+      :judul="kegiatan?.nama_kegiatan ?? 'Detail Kegiatan'"
+      deskripsi="Informasi jadwal, ringkasan kehadiran, dan pengumuman terkait kegiatan"
+      :breadcrumb="[
+        { label: 'Daftar Kegiatan', to: '/kegiatan' },
+        { label: kegiatan?.nama_kegiatan ?? 'Detail Kegiatan' }
+      ]"
+    >
+      <template v-if="kegiatan" #aksi>
+        <PermissionGate :permissions="['PRESENSI_KELOLA', 'LAPORAN_PRESENSI']">
+          <UButton
+            :to="`/kegiatan/${idKegiatan}/presensi`"
+            icon="i-lucide-clipboard-check"
+            label="Kelola Presensi"
+            size="sm"
+          />
+        </PermissionGate>
+        <PermissionGate :permissions="['KEGIATAN_KELOLA']">
+          <UButton
+            :to="`/kegiatan/${idKegiatan}/ubah`"
+            color="neutral"
+            variant="outline"
+            icon="i-lucide-pencil"
+            label="Ubah"
+            size="sm"
+          />
+          <UButton
+            color="error"
+            variant="soft"
+            icon="i-lucide-trash-2"
+            label="Hapus"
+            size="sm"
+            :loading="menghapus"
+            @click="hapusKegiatan"
+          />
+        </PermissionGate>
+      </template>
+    </HeaderHalaman>
+
+    <UAlert
+      v-if="galatAksi"
+      color="error"
+      variant="subtle"
+      icon="i-lucide-circle-alert"
+      :description="galatAksi"
+    />
+
+    <UAlert
+      v-if="error"
+      color="error"
+      variant="subtle"
+      icon="i-lucide-circle-alert"
+      title="Gagal memuat detail kegiatan"
+      :description="error.message"
+      :actions="[{ label: 'Coba lagi', color: 'error', variant: 'outline', onClick: () => refresh() }]"
+    />
+
+    <UCard v-else-if="pending && !kegiatan">
+      <div class="space-y-4" aria-busy="true">
+        <USkeleton class="h-7 w-64" />
+        <USkeleton class="h-28 w-full" />
+      </div>
+    </UCard>
+
+    <template v-else-if="kegiatan">
+      <!-- Info Utama Kegiatan -->
+      <UCard>
+        <div class="flex flex-wrap items-center justify-between gap-3 border-b border-default pb-4">
+          <div class="flex flex-wrap items-center gap-2">
+            <StatusBadge :status="kegiatan.status_kegiatan" />
+            <UBadge
+              :color="kegiatan.sesi_presensi_dibuka ? 'success' : 'neutral'"
+              variant="outline"
+              :label="kegiatan.sesi_presensi_dibuka ? 'Sesi Presensi Terbuka' : 'Sesi Presensi Tertutup'"
+            />
+          </div>
+
+          <!-- Ubah status cepat untuk Admin -->
+          <PermissionGate :permissions="['KEGIATAN_KELOLA']">
+            <div class="flex flex-wrap items-center gap-1.5">
+              <span class="text-xs text-muted mr-1">Ubah status cepat:</span>
+              <UButton
+                v-for="st in daftarStatusCepat"
+                :key="st.value"
+                size="xs"
+                :color="kegiatan.status_kegiatan === st.value ? 'primary' : 'neutral'"
+                :variant="kegiatan.status_kegiatan === st.value ? 'solid' : 'outline'"
+                :disabled="kegiatan.status_kegiatan === st.value || mengubahStatus"
+                :label="st.label"
+                @click="ubahStatusCepat(st.value)"
+              />
+            </div>
+          </PermissionGate>
+        </div>
+
+        <dl class="mt-4 grid grid-cols-1 gap-x-6 gap-y-4 sm:grid-cols-2 text-sm">
+          <div>
+            <dt class="text-xs font-medium uppercase tracking-wide text-muted">
+              Waktu Mulai
+            </dt>
+            <dd class="mt-1 font-medium text-default">
+              {{ tanggalWaktu(kegiatan.tanggal_mulai) }}
+            </dd>
+          </div>
+
+          <div>
+            <dt class="text-xs font-medium uppercase tracking-wide text-muted">
+              Waktu Selesai
+            </dt>
+            <dd class="mt-1 font-medium text-default">
+              {{ tanggalWaktu(kegiatan.tanggal_selesai) }}
+            </dd>
+          </div>
+
+          <div>
+            <dt class="text-xs font-medium uppercase tracking-wide text-muted">
+              Lokasi
+            </dt>
+            <dd class="mt-1 font-medium text-default">
+              {{ kegiatan.lokasi || '-' }}
+            </dd>
+          </div>
+
+          <div v-if="kegiatan.dibuat_oleh">
+            <dt class="text-xs font-medium uppercase tracking-wide text-muted">
+              Dibuat Oleh
+            </dt>
+            <dd class="mt-1 font-medium text-default">
+              {{ kegiatan.dibuat_oleh.nama }}
+            </dd>
+          </div>
+
+          <div class="sm:col-span-2">
+            <dt class="text-xs font-medium uppercase tracking-wide text-muted">
+              Deskripsi Kegiatan
+            </dt>
+            <dd class="mt-1 whitespace-pre-line text-default">
+              {{ kegiatan.deskripsi || 'Tidak ada deskripsi tambahan.' }}
+            </dd>
+          </div>
+        </dl>
+
+        <!-- Check-in mandiri bila diakses oleh Anggota -->
+        <PermissionGate :permissions="['PRESENSI_MANDIRI']">
+          <div v-if="kegiatan.presensi_saya" class="mt-5 border-t border-default pt-4 flex flex-wrap items-center justify-between gap-3">
+            <div v-if="kegiatan.presensi_saya.tercatat" class="flex items-center gap-2 text-sm">
+              <UIcon name="i-lucide-circle-check" class="size-5 text-success" />
+              <span>
+                Presensi Anda sudah tercatat:
+                <strong>{{ kegiatan.presensi_saya.status_kehadiran }}</strong>
+                ({{ tanggalWaktu(kegiatan.presensi_saya.waktu_presensi) }})
+              </span>
+            </div>
+            <div v-else class="text-sm text-muted">
+              {{ kegiatan.sesi_presensi_dibuka ? 'Sesi presensi sedang dibuka. Silakan lakukan check-in.' : 'Sesi presensi belum dibuka atau telah berakhir.' }}
+            </div>
+
+            <UButton
+              v-if="!kegiatan.presensi_saya.tercatat"
+              icon="i-lucide-check"
+              label="Check-in Kehadiran"
+              :disabled="!kegiatan.sesi_presensi_dibuka || sudahCheckinLokal"
+              :loading="melakukanCheckin"
+              @click="lakukanCheckin"
+            />
+          </div>
+        </PermissionGate>
+      </UCard>
+
+      <!-- Ringkasan Kehadiran (Admin: GET /rekap/kegiatan/:id) -->
+      <PermissionGate :permissions="['PRESENSI_KELOLA', 'LAPORAN_PRESENSI']">
+        <UCard>
+          <template #header>
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <div>
+                <h2 class="text-base font-semibold text-highlighted">
+                  Ringkasan Kehadiran
+                </h2>
+                <p class="text-xs text-muted">
+                  Rekap partisipasi dari total {{ ringkasanRekap?.total_anggota_aktif ?? 0 }} anggota aktif
+                </p>
+              </div>
+              <UButton
+                :to="`/kegiatan/${idKegiatan}/presensi`"
+                color="primary"
+                variant="soft"
+                size="xs"
+                trailing-icon="i-lucide-arrow-right"
+                label="Buka Rekap & Catat Presensi"
+              />
+            </div>
+          </template>
+
+          <div v-if="memuatRekap" class="grid grid-cols-2 gap-3 sm:grid-cols-5">
+            <USkeleton v-for="n in 5" :key="n" class="h-16 w-full" />
+          </div>
+
+          <div v-else-if="ringkasanRekap" class="space-y-4">
+            <div class="grid grid-cols-2 gap-3 sm:grid-cols-5 text-center">
+              <div class="rounded-lg border border-default p-3">
+                <p class="text-xs text-muted">
+                  Hadir
+                </p>
+                <p class="mt-1 text-xl font-bold text-success">
+                  {{ ringkasanRekap.jumlah_hadir }}
+                </p>
+              </div>
+              <div class="rounded-lg border border-default p-3">
+                <p class="text-xs text-muted">
+                  Izin
+                </p>
+                <p class="mt-1 text-xl font-bold text-info">
+                  {{ ringkasanRekap.jumlah_izin }}
+                </p>
+              </div>
+              <div class="rounded-lg border border-default p-3">
+                <p class="text-xs text-muted">
+                  Sakit
+                </p>
+                <p class="mt-1 text-xl font-bold text-warning">
+                  {{ ringkasanRekap.jumlah_sakit }}
+                </p>
+              </div>
+              <div class="rounded-lg border border-default p-3">
+                <p class="text-xs text-muted">
+                  Alpa
+                </p>
+                <p class="mt-1 text-xl font-bold text-error">
+                  {{ ringkasanRekap.jumlah_alpa }}
+                </p>
+              </div>
+              <div class="col-span-2 sm:col-span-1 rounded-lg border border-default bg-elevated p-3">
+                <p class="text-xs text-muted">
+                  Persentase
+                </p>
+                <p class="mt-1 text-xl font-bold text-primary">
+                  {{ persen(ringkasanRekap.persentase_kehadiran) }}
+                </p>
+              </div>
+            </div>
+          </div>
+        </UCard>
+      </PermissionGate>
+
+      <!-- Pengumuman Terkait Kegiatan -->
+      <PermissionGate :permissions="['PENGUMUMAN_LIHAT', 'PENGUMUMAN_KELOLA']">
+        <UCard>
+          <template #header>
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <h2 class="text-base font-semibold text-highlighted">
+                Pengumuman Terkait Kegiatan Ini
+              </h2>
+              <PermissionGate :permissions="['PENGUMUMAN_KELOLA']">
+                <UButton
+                  :to="`/pengumuman/buat?id_kegiatan=${encodeURIComponent(idKegiatan)}`"
+                  color="neutral"
+                  variant="outline"
+                  size="xs"
+                  icon="i-lucide-plus"
+                  label="Buat Pengumuman Terkait"
+                />
+              </PermissionGate>
+            </div>
+          </template>
+
+          <div v-if="memuatPengumuman" class="space-y-2">
+            <USkeleton class="h-12 w-full" />
+          </div>
+
+          <div
+            v-else-if="daftarPengumuman.length === 0"
+            class="rounded-md border border-dashed border-default p-6 text-center text-sm text-muted"
+          >
+            Belum ada pengumuman yang dikaitkan dengan kegiatan ini.
+          </div>
+
+          <ul v-else class="divide-y divide-default">
+            <li
+              v-for="p in daftarPengumuman"
+              :key="p.id_pengumuman"
+              class="py-3 first:pt-0 last:pb-0 flex items-start justify-between gap-3"
+            >
+              <div class="min-w-0 space-y-1">
+                <NuxtLink
+                  :to="`/pengumuman/${p.id_pengumuman}`"
+                  class="font-medium text-primary hover:underline"
+                >
+                  {{ p.judul }}
+                </NuxtLink>
+                <p class="text-xs text-muted line-clamp-2">
+                  {{ p.isi }}
+                </p>
+              </div>
+              <StatusBadge v-if="p.status" :status="p.status" class="shrink-0" />
+            </li>
+          </ul>
+        </UCard>
+      </PermissionGate>
+    </template>
+  </div>
+</template>
+
+<script setup lang="ts">
+import { kegiatanApi } from '~/api/kegiatan'
+import { presensiApi } from '~/api/presensi'
+import { pengumumanApi } from '~/api/pengumuman'
+import type { PengumumanItem, RekapKegiatanRespons, StatusKegiatan } from '#shared/types/entitas'
+
+// KF-04.3, KF-06, KF-07: Detail kegiatan, ringkasan kehadiran, dan pengumuman terkait.
+definePageMeta({ permissions: ['KEGIATAN_LIHAT', 'KEGIATAN_KELOLA'] })
+
+const route = useRoute()
+const idKegiatan = computed(() => String(route.params.id))
+
+const { tanggalWaktu, persen } = useFormat()
+const { punya } = usePermission()
+const { konfirmasi } = useConfirm()
+const toast = useToast()
+
+const { data: hasil, pending, error, refresh } = await useApi(
+  () => `kegiatan-detail-${idKegiatan.value}`,
+  () => kegiatanApi.detail(idKegiatan.value),
+  { watch: [idKegiatan] }
+)
+
+const kegiatan = computed(() => hasil.value?.data ?? null)
+
+useHead({
+  title: computed(() => (kegiatan.value ? `${kegiatan.value.nama_kegiatan} - Kegiatan` : 'Detail Kegiatan'))
+})
+
+// Muat ringkasan rekap bila punya hak presensi
+const memuatRekap = ref(false)
+const ringkasanRekap = ref<RekapKegiatanRespons['ringkasan'] | null>(null)
+
+async function muatRingkasanRekap() {
+  if (!punya(['PRESENSI_KELOLA', 'LAPORAN_PRESENSI'])) return
+  memuatRekap.value = true
+  try {
+    const res = await presensiApi.rekapKegiatan(idKegiatan.value)
+    ringkasanRekap.value = res.data.ringkasan
+  } catch {
+    ringkasanRekap.value = null
+  } finally {
+    memuatRekap.value = false
+  }
+}
+
+// Muat pengumuman terkait kegiatan bila punya hak lihat pengumuman
+const memuatPengumuman = ref(false)
+const daftarPengumuman = ref<PengumumanItem[]>([])
+
+async function muatPengumumanTerkait() {
+  if (!punya(['PENGUMUMAN_LIHAT', 'PENGUMUMAN_KELOLA'])) return
+  memuatPengumuman.value = true
+  try {
+    const res = await pengumumanApi.daftar({ id_kegiatan: idKegiatan.value, limit: 10 })
+    daftarPengumuman.value = res.data
+  } catch {
+    daftarPengumuman.value = []
+  } finally {
+    memuatPengumuman.value = false
+  }
+}
+
+watch(idKegiatan, () => {
+  void muatRingkasanRekap()
+  void muatPengumumanTerkait()
+}, { immediate: true })
+
+const daftarStatusCepat: { label: string, value: StatusKegiatan }[] = [
+  { label: 'Terjadwal', value: 'TERJADWAL' },
+  { label: 'Berlangsung', value: 'BERLANGSUNG' },
+  { label: 'Selesai', value: 'SELESAI' },
+  { label: 'Dibatalkan', value: 'DIBATALKAN' }
+]
+
+const mengubahStatus = ref(false)
+const menghapus = ref(false)
+const galatAksi = ref('')
+
+async function ubahStatusCepat(statusBaru: StatusKegiatan) {
+  if (!kegiatan.value || kegiatan.value.status_kegiatan === statusBaru) return
+
+  if (statusBaru === 'DIBATALKAN') {
+    const setuju = await konfirmasi({
+      judul: 'Batalkan Kegiatan?',
+      pesan: `Ubah status "${kegiatan.value.nama_kegiatan}" menjadi DIBATALKAN? Kegiatan yang dibatalkan tidak menerima pencatatan presensi.`,
+      labelYa: 'Ya, Batalkan Kegiatan',
+      jenis: 'bahaya'
+    })
+    if (!setuju) return
+  }
+
+  mengubahStatus.value = true
+  galatAksi.value = ''
+  try {
+    await kegiatanApi.ubah(idKegiatan.value, { status_kegiatan: statusBaru })
+    toast.add({ title: `Status kegiatan diubah menjadi ${statusBaru}.`, color: 'success' })
+    await refresh()
+  } catch (e) {
+    galatAksi.value = isApiError(e) ? e.message : 'Gagal memperbarui status kegiatan.'
+  } finally {
+    mengubahStatus.value = false
+  }
+}
+
+async function hapusKegiatan() {
+  if (!kegiatan.value) return
+  const setuju = await konfirmasi({
+    judul: 'Hapus Kegiatan?',
+    pesan: `Kegiatan "${kegiatan.value.nama_kegiatan}" akan dihapus permanen. Lanjutkan?`,
+    labelYa: 'Ya, Hapus',
+    jenis: 'bahaya'
+  })
+  if (!setuju) return
+
+  menghapus.value = true
+  galatAksi.value = ''
+  try {
+    const res = await kegiatanApi.hapus(idKegiatan.value)
+    toast.add({ title: res.data.pesan || 'Kegiatan berhasil dihapus.', color: 'success' })
+    await navigateTo('/kegiatan')
+  } catch (e) {
+    galatAksi.value = isApiError(e) ? e.message : 'Gagal menghapus kegiatan.'
+  } finally {
+    menghapus.value = false
+  }
+}
+
+const melakukanCheckin = ref(false)
+const sudahCheckinLokal = ref(false)
+
+async function lakukanCheckin() {
+  melakukanCheckin.value = true
+  galatAksi.value = ''
+  try {
+    await presensiApi.checkin(idKegiatan.value)
+    sudahCheckinLokal.value = true
+    toast.add({ title: 'Check-in kehadiran berhasil dicatat.', color: 'success' })
+    await refresh()
+  } catch (e) {
+    if (isApiError(e) && e.status === 409) {
+      sudahCheckinLokal.value = true
+      await refresh()
+    } else {
+      galatAksi.value = isApiError(e) ? e.message : 'Gagal melakukan check-in.'
+    }
+  } finally {
+    melakukanCheckin.value = false
+  }
+}
+</script>
