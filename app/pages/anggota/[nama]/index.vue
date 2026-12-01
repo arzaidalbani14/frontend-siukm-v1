@@ -1,5 +1,5 @@
 <template>
-  <div class="mx-auto max-w-4xl space-y-6">
+  <div class="space-y-6">
     <HeaderHalaman
       :judul="anggota?.nama ?? 'Profil Anggota'"
       deskripsi="Detail biodata, status keanggotaan, dan status akun anggota"

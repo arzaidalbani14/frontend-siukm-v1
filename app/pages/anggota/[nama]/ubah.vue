@@ -1,5 +1,5 @@
 <template>
-  <div class="mx-auto max-w-3xl space-y-6">
+  <div class="space-y-6">
     <HeaderHalaman
       judul="Ubah Data Anggota"
       :deskripsi="anggota ? `Perbarui biodata dan status untuk ${anggota.nama}` : 'Memuat data anggota...'"

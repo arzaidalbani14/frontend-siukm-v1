@@ -68,7 +68,7 @@ Dilarang: payment gateway, integrasi SIAKAD, aplikasi mobile native, SSR (kecual
 
 - **Verifikasi pendaftaran oleh Admin (KF-02.4)**: karena registrasi langsung `AKTIF`, nasibnya belum diputuskan. **Jangan membuat halaman atau menu verifikasi/penolakan pendaftaran.**
 - **Notifikasi dalam aplikasi**: skema back-end belum punya tabel notifikasi. **Jangan membuat panel/lonceng notifikasi.** Untuk sekarang pakai **toast** saja. Beri komentar `// TODO: panel notifikasi menunggu tabel notifikasi back-end`.
-- **`ANGGOTA_LIHAT` untuk Bendahara**: hak akses ini belum ada di seed back-end. Jangan membuat halaman daftar anggota yang bergantung padanya untuk Bendahara sampai back-end siap.
+- **`ANGGOTA_LIHAT` untuk Bendahara**: DIPUTUSKAN (pengguna): Bendahara boleh melihat daftar anggota (`/anggota`) **hanya baca**. Tombol tambah, ubah, hapus, dan tautan ke detail anggota tetap hanya untuk `ANGGOTA_KELOLA`. Hak akses ini tercantum di `docs/fe.md`; verifikasi dengan akun Bendahara pada back-end yang berjalan.
 - **Koreksi transaksi**: belum ada mekanisme yang disetujui. **Jangan membuat tombol hapus/ubah transaksi.**
 - **TBD-2** (hosting) dan **TBD-7** (nama UKM): jangan hardcode nama UKM, domain, atau logo; ambil dari konfigurasi.
 - **Wireframe/mockup**: belum diketahui. Jika belum ada, tanyakan atau usulkan rancangan halaman dulu sebelum membangun halaman kompleks.
@@ -233,7 +233,7 @@ Back-end menegakkan RBAC lewat **kode hak akses**; front-end mengikuti kode itu,
 | Peran | Kode hak akses |
 |---|---|
 | Admin/Pengurus | `ANGGOTA_KELOLA`, `ROLE_KELOLA`, `KEGIATAN_KELOLA`, `KEGIATAN_LIHAT`, `PENGUMUMAN_KELOLA`, `PENGUMUMAN_LIHAT`, `PRESENSI_KELOLA`, `LAPORAN_PRESENSI`, `DASHBOARD` |
-| Bendahara | `IURAN_KELOLA`, `LAPORAN_KEUANGAN`, `DASHBOARD` (+ baca daftar anggota, menunggu `ANGGOTA_LIHAT`) |
+| Bendahara | `IURAN_KELOLA`, `LAPORAN_KEUANGAN`, `DASHBOARD` `ANGGOTA_LIHAT` (daftar anggota hanya baca) |
 | Anggota | `ANGGOTA_PROFIL`, `KEGIATAN_LIHAT`, `PENGUMUMAN_LIHAT`, `PRESENSI_MANDIRI`, `IURAN_PRIBADI`, `DASHBOARD` |
 
 Penerapan:

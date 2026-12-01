@@ -1,5 +1,5 @@
 <template>
-  <div class="mx-auto max-w-3xl space-y-6">
+  <div class="space-y-6">
     <HeaderHalaman
       judul="Ubah Draf Pengumuman"
       :deskripsi="pengumuman ? `Perbarui draf: ${pengumuman.judul}` : 'Memuat pengumuman...'"

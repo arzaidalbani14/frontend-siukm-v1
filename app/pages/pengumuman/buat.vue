@@ -1,5 +1,5 @@
 <template>
-  <div class="mx-auto max-w-3xl space-y-6">
+  <div class="space-y-6">
     <HeaderHalaman
       judul="Buat Pengumuman"
       deskripsi="Tulis pengumuman sebagai draf atau langsung terbitkan ke seluruh anggota"
