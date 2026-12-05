@@ -5,7 +5,10 @@
       :deskripsi="rekap ? `Pelaksanaan: ${tanggalWaktu(rekap.kegiatan.tanggal_mulai)}` : 'Catat, koreksi, dan unduh rekap kehadiran anggota aktif'"
       :breadcrumb="[
         { label: 'Daftar Kegiatan', to: '/kegiatan' },
-        { label: rekap?.kegiatan.nama_kegiatan ?? 'Detail Kegiatan', to: `/kegiatan/${idKegiatan}` },
+        {
+          label: rekap?.kegiatan.nama_kegiatan ?? kegiatan?.nama_kegiatan ?? (apakahUuid(namaKegiatan) ? 'Detail Kegiatan' : namaKegiatan),
+          to: kegiatan ? urlKegiatan(kegiatan.nama_kegiatan) : undefined
+        },
         { label: 'Presensi' }
       ]"
     >
@@ -44,21 +47,33 @@
     />
 
     <UAlert
-      v-if="error"
+      v-if="galatMuat"
       color="error"
       variant="subtle"
       icon="i-lucide-circle-alert"
       title="Gagal memuat data presensi kegiatan"
-      :description="error.message"
-      :actions="[{ label: 'Coba lagi', color: 'error', variant: 'outline', onClick: () => refresh() }]"
+      :description="galatMuat"
+      :actions="[{ label: 'Coba lagi', color: 'error', variant: 'outline', onClick: () => muatUlangSemua() }]"
     />
 
-    <template v-else-if="pending && !rekap">
+    <template v-else-if="(memuatKegiatan || memuatRekap) && !rekap && kandidat.length === 0 && !tidakDitemukan">
       <div class="grid grid-cols-2 gap-4 sm:grid-cols-5">
         <StatCard v-for="n in 5" :key="n" label="" nilai="" memuat />
       </div>
       <UCard><USkeleton class="h-64 w-full" /></UCard>
     </template>
+
+    <PilihKegiatanSama v-else-if="kandidat.length > 0" :kandidat="kandidat" @pilih="pilih" />
+
+    <UAlert
+      v-else-if="tidakDitemukan"
+      color="warning"
+      variant="subtle"
+      icon="i-lucide-calendar-x"
+      title="Kegiatan tidak ditemukan"
+      description="Tidak ada kegiatan dengan nama tersebut. Periksa kembali alamat halaman."
+      :actions="[{ label: 'Kembali ke daftar', color: 'warning', variant: 'outline', to: '/kegiatan' }]"
+    />
 
     <template v-else-if="rekap">
       <!-- Ringkasan Kehadiran -->
@@ -175,30 +190,70 @@
 
 <script setup lang="ts">
 import { presensiApi } from '~/api/presensi'
+import { useKegiatanDariNama } from '~/composables/useKegiatanDariNama'
+import { apakahUuid } from '~/utils/anggota'
+import { urlKegiatan } from '~/utils/kegiatan'
 import type { KolomTabel } from '~/components/DataTable.vue'
 import type {
   FormatEkspor,
   RekapKegiatanAnggotaItem,
+  RekapKegiatanRespons,
   StatusKehadiran
 } from '#shared/types/entitas'
 
-// KF-06.2, KF-07.1, KF-14.1: Rekap presensi satu kegiatan, catat manual, koreksi, dan ekspor.
+// KF-06.2, KF-07.1, KF-14.1: Rekap presensi satu kegiatan memakai parameter :namaKegiatan.
 definePageMeta({ permissions: ['PRESENSI_KELOLA', 'LAPORAN_PRESENSI'] })
 
 const route = useRoute()
-const idKegiatan = computed(() => String(route.params.id))
+const namaKegiatan = computed(() => String(route.params.namaKegiatan))
 
 const { tanggalWaktu, persen, keInputTanggalWib } = useFormat()
 const { punya } = usePermission()
 const toast = useToast()
 
-const { data: hasil, pending, error, refresh } = await useApi(
-  () => `rekap-kegiatan-${idKegiatan.value}`,
-  () => presensiApi.rekapKegiatan(idKegiatan.value),
-  { watch: [idKegiatan] }
-)
+const {
+  kegiatan,
+  kandidat,
+  idKegiatan,
+  tidakDitemukan,
+  pending: memuatKegiatan,
+  error: errorKegiatan,
+  refresh: refreshKegiatan,
+  pilih
+} = useKegiatanDariNama(namaKegiatan, 'presensi')
 
-const rekap = computed(() => hasil.value?.data ?? null)
+const rekap = ref<RekapKegiatanRespons | null>(null)
+const memuatRekap = ref(false)
+const errorRekap = ref<string | null>(null)
+
+async function muatRekap() {
+  if (!idKegiatan.value) {
+    rekap.value = null
+    errorRekap.value = null
+    return
+  }
+  memuatRekap.value = true
+  errorRekap.value = null
+  try {
+    const res = await presensiApi.rekapKegiatan(idKegiatan.value)
+    rekap.value = res.data
+  } catch (e) {
+    errorRekap.value = isApiError(e) ? e.message : 'Gagal memuat rekap presensi.'
+  } finally {
+    memuatRekap.value = false
+  }
+}
+
+watch(idKegiatan, () => {
+  void muatRekap()
+}, { immediate: true })
+
+const galatMuat = computed(() => errorKegiatan.value?.message ?? errorRekap.value)
+
+async function muatUlangSemua() {
+  await refreshKegiatan()
+  await muatRekap()
+}
 
 useHead({
   title: computed(() => (rekap.value ? `Presensi ${rekap.value.kegiatan.nama_kegiatan}` : 'Presensi Kegiatan'))
@@ -269,7 +324,7 @@ const statusSedangDisimpan = ref<StatusKehadiran | null>(null)
 const galatAksi = ref('')
 
 async function simpanPresensi(item: RekapKegiatanAnggotaItem, statusBaru: StatusKehadiran) {
-  if (item.presensi?.status_kehadiran === statusBaru) return
+  if (!idKegiatan.value || item.presensi?.status_kehadiran === statusBaru) return
 
   menyimpanId.value = item.id_anggota
   statusSedangDisimpan.value = statusBaru
@@ -287,11 +342,10 @@ async function simpanPresensi(item: RekapKegiatanAnggotaItem, statusBaru: Status
         status_kehadiran: statusBaru
       })
     }
-    await refresh()
+    await muatRekap()
   } catch (e) {
-    // Bila 409 (mis. anggota baru saja check-in mandiri), muat ulang daftar
     if (isApiError(e) && e.status === 409) {
-      await refresh()
+      await muatRekap()
     } else {
       galatAksi.value = isApiError(e) ? e.message : 'Gagal menyimpan presensi anggota.'
     }
@@ -304,11 +358,10 @@ async function simpanPresensi(item: RekapKegiatanAnggotaItem, statusBaru: Status
 const mengunduhFormat = ref<FormatEkspor | null>(null)
 
 async function unduhRekap(format: FormatEkspor) {
-  if (!rekap.value) return
+  if (!rekap.value || !idKegiatan.value) return
   mengunduhFormat.value = format
   galatAksi.value = ''
   try {
-    // docs/fe.md 12.2: `awal` dan `akhir` tetap wajib dikirim meskipun `id_kegiatan` diisi.
     const tgl = keInputTanggalWib(rekap.value.kegiatan.tanggal_mulai) || keInputTanggalWib(new Date())
     await presensiApi.ekspor({
       format,

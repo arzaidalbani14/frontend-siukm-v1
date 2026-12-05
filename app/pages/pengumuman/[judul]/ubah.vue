@@ -5,7 +5,10 @@
       :deskripsi="pengumuman ? `Perbarui draf: ${pengumuman.judul}` : 'Memuat pengumuman...'"
       :breadcrumb="[
         { label: 'Pengumuman', to: '/pengumuman' },
-        { label: pengumuman?.judul ?? 'Detail Pengumuman', to: `/pengumuman/${idPengumuman}` },
+        {
+          label: pengumuman?.judul ?? (apakahUuid(judulPengumuman) ? 'Detail Pengumuman' : judulPengumuman),
+          to: pengumuman ? urlPengumuman(pengumuman.judul) : undefined
+        },
         { label: 'Ubah' }
       ]"
     />
@@ -28,6 +31,18 @@
       </div>
     </UCard>
 
+    <PilihPengumumanSama v-else-if="kandidat.length > 0" :kandidat="kandidat" @pilih="pilih" />
+
+    <UAlert
+      v-else-if="tidakDitemukan"
+      color="warning"
+      variant="subtle"
+      icon="i-lucide-file-x"
+      title="Pengumuman tidak ditemukan"
+      description="Tidak ada pengumuman dengan judul tersebut. Periksa kembali alamat halaman."
+      :actions="[{ label: 'Kembali ke daftar', color: 'warning', variant: 'outline', to: '/pengumuman' }]"
+    />
+
     <UCard v-else-if="pengumuman && pengumuman.status === 'TERBIT'">
       <UAlert
         color="warning"
@@ -35,7 +50,7 @@
         icon="i-lucide-lock"
         title="Pengumuman sudah diterbitkan"
         description="Pengumuman yang sudah terbit tidak dapat diubah lagi."
-        :actions="[{ label: 'Kembali ke Detail', color: 'neutral', variant: 'outline', to: `/pengumuman/${idPengumuman}` }]"
+        :actions="[{ label: 'Kembali ke Detail', color: 'neutral', variant: 'outline', to: urlPengumuman(pengumuman.judul) }]"
       />
     </UCard>
 
@@ -79,7 +94,7 @@
         </FormField>
 
         <div class="flex flex-wrap items-center justify-end gap-2 border-t border-default pt-4">
-          <UButton :to="`/pengumuman/${idPengumuman}`" color="neutral" variant="outline" label="Batal" />
+          <UButton :to="urlPengumuman(pengumuman.judul)" color="neutral" variant="outline" label="Batal" />
           <UButton
             type="submit"
             color="neutral"
@@ -110,33 +125,34 @@ import { z } from 'zod'
 import type { FormSubmitEvent } from '@nuxt/ui'
 import { pengumumanApi } from '~/api/pengumuman'
 import { kegiatanApi } from '~/api/kegiatan'
+import { useIngatPengumuman, usePengumumanDariJudul } from '~/composables/usePengumumanDariJudul'
+import { apakahUuid } from '~/utils/anggota'
+import { urlPengumuman } from '~/utils/pengumuman'
 
-// KF-05.1: Ubah draf pengumuman atau simpan + terbitkan.
+// KF-05.1: Ubah draf pengumuman memakai parameter :judul tanpa UUID di URL.
 definePageMeta({ permissions: ['PENGUMUMAN_KELOLA'] })
 useHead({ title: 'Ubah Pengumuman' })
 
 const TANPA_KEGIATAN = 'TANPA_KEGIATAN'
 
 const route = useRoute()
-const idPengumuman = computed(() => String(route.params.id))
+const judulPengumuman = computed(() => String(route.params.judul))
 
 const { tanggal } = useFormat()
+const ingatPengumuman = useIngatPengumuman()
 const { konfirmasi } = useConfirm()
 const toast = useToast()
 
-const [{ data: hasil, pending, error, refresh }, { data: hasilKegiatan }] = await Promise.all([
-  useApi(
-    () => `pengumuman-ubah-${idPengumuman.value}`,
-    () => pengumumanApi.detail(idPengumuman.value),
-    { watch: [idPengumuman] }
-  ),
+const [
+  { pengumuman, kandidat, idPengumuman, tidakDitemukan, pending, error, refresh, pilih },
+  { data: hasilKegiatan }
+] = await Promise.all([
+  Promise.resolve(usePengumumanDariJudul(judulPengumuman, 'ubah')),
   useApi(
     'pengumuman-ubah-opsi-kegiatan',
     () => kegiatanApi.daftar({ limit: 100, urut: 'terbaru' })
   )
 ])
-
-const pengumuman = computed(() => hasil.value?.data ?? null)
 
 const opsiKegiatan = computed(() => [
   { label: 'Tidak dikaitkan ke kegiatan', value: TANPA_KEGIATAN },
@@ -172,6 +188,9 @@ const galatUmum = ref('')
 const galatServer = ref<Record<string, string>>({})
 
 async function kirimFormulir(_e: FormSubmitEvent<Isian>) {
+  const id = idPengumuman.value
+  if (!id) return
+
   const langsungTerbit = modeSimpan.value === 'terbitkan'
   if (langsungTerbit) {
     const setuju = await konfirmasi({
@@ -186,24 +205,26 @@ async function kirimFormulir(_e: FormSubmitEvent<Isian>) {
   galatUmum.value = ''
   galatServer.value = {}
   let sudahTersimpan = false
+  const judulBaru = state.judul.trim()
 
   try {
-    await pengumumanApi.ubah(idPengumuman.value, {
-      judul: state.judul.trim(),
+    await pengumumanApi.ubah(id, {
+      judul: judulBaru,
       isi: state.isi.trim(),
       id_kegiatan: state.id_kegiatan === TANPA_KEGIATAN ? null : state.id_kegiatan
     })
     sudahTersimpan = true
+    ingatPengumuman(judulBaru, id)
 
     if (!langsungTerbit) {
       toast.add({ title: 'Draf pengumuman berhasil diperbarui.', color: 'success' })
-      await navigateTo(`/pengumuman/${idPengumuman.value}`)
+      await navigateTo(urlPengumuman(judulBaru))
       return
     }
 
-    await pengumumanApi.terbitkan(idPengumuman.value)
+    await pengumumanApi.terbitkan(id)
     toast.add({ title: 'Pengumuman berhasil disimpan dan diterbitkan.', color: 'success' })
-    await navigateTo(`/pengumuman/${idPengumuman.value}`)
+    await navigateTo(urlPengumuman(judulBaru))
   } catch (e) {
     if (sudahTersimpan) {
       toast.add({
@@ -211,7 +232,7 @@ async function kirimFormulir(_e: FormSubmitEvent<Isian>) {
         description: 'Silakan coba terbitkan kembali dari halaman detail pengumuman.',
         color: 'warning'
       })
-      await navigateTo(`/pengumuman/${idPengumuman.value}`)
+      await navigateTo(urlPengumuman(judulBaru))
       return
     }
 

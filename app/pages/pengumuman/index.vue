@@ -87,7 +87,11 @@
             </div>
 
             <h2 class="text-lg font-semibold text-highlighted">
-              <NuxtLink :to="`/pengumuman/${item.id_pengumuman}`" class="hover:text-primary hover:underline">
+              <NuxtLink
+                :to="urlPengumuman(item.judul)"
+                class="hover:text-primary hover:underline"
+                @click="ingatPengumuman(item.judul, item.id_pengumuman)"
+              >
                 {{ item.judul }}
               </NuxtLink>
             </h2>
@@ -99,22 +103,24 @@
 
           <div class="flex flex-wrap items-center gap-1.5 shrink-0">
             <UButton
-              :to="`/pengumuman/${item.id_pengumuman}`"
+              :to="urlPengumuman(item.judul)"
               color="neutral"
               variant="outline"
               size="xs"
               icon="i-lucide-book-open"
               label="Baca"
+              @click="ingatPengumuman(item.judul, item.id_pengumuman)"
             />
             <PermissionGate :permissions="['PENGUMUMAN_KELOLA']">
               <template v-if="item.status === 'DRAF'">
                 <UButton
-                  :to="`/pengumuman/${item.id_pengumuman}/ubah`"
+                  :to="urlPengumuman(item.judul, 'ubah')"
                   color="neutral"
                   variant="ghost"
                   size="xs"
                   icon="i-lucide-pencil"
                   label="Ubah"
+                  @click="ingatPengumuman(item.judul, item.id_pengumuman)"
                 />
                 <UButton
                   color="primary"
@@ -154,6 +160,8 @@
 
 <script setup lang="ts">
 import { pengumumanApi } from '~/api/pengumuman'
+import { useIngatPengumuman } from '~/composables/usePengumumanDariJudul'
+import { urlPengumuman } from '~/utils/pengumuman'
 import type { PengumumanItem, StatusPengumuman } from '#shared/types/entitas'
 
 // KF-05.1, KF-05.2: Daftar pengumuman, terbitkan draf, dan hapus draf.
@@ -161,6 +169,7 @@ definePageMeta({ permissions: ['PENGUMUMAN_LIHAT', 'PENGUMUMAN_KELOLA'] })
 useHead({ title: 'Pengumuman' })
 
 const { tanggalWaktu } = useFormat()
+const ingatPengumuman = useIngatPengumuman()
 const { konfirmasi } = useConfirm()
 const toast = useToast()
 

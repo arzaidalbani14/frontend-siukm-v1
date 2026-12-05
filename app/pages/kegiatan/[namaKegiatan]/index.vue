@@ -1,17 +1,17 @@
 <template>
   <div class="space-y-6">
     <HeaderHalaman
-      :judul="kegiatan?.nama_kegiatan ?? 'Detail Kegiatan'"
+      :judul="kegiatan?.nama_kegiatan ?? (apakahUuid(namaKegiatan) ? 'Detail Kegiatan' : namaKegiatan)"
       deskripsi="Informasi jadwal, ringkasan kehadiran, dan pengumuman terkait kegiatan"
       :breadcrumb="[
         { label: 'Daftar Kegiatan', to: '/kegiatan' },
-        { label: kegiatan?.nama_kegiatan ?? 'Detail Kegiatan' }
+        { label: kegiatan?.nama_kegiatan ?? (apakahUuid(namaKegiatan) ? 'Detail Kegiatan' : namaKegiatan) }
       ]"
     >
       <template v-if="kegiatan" #aksi>
         <PermissionGate :permissions="['PRESENSI_KELOLA', 'LAPORAN_PRESENSI']">
           <UButton
-            :to="`/kegiatan/${idKegiatan}/presensi`"
+            :to="urlKegiatan(kegiatan.nama_kegiatan, 'presensi')"
             icon="i-lucide-clipboard-check"
             label="Kelola Presensi"
             size="sm"
@@ -19,7 +19,7 @@
         </PermissionGate>
         <PermissionGate :permissions="['KEGIATAN_KELOLA']">
           <UButton
-            :to="`/kegiatan/${idKegiatan}/ubah`"
+            :to="urlKegiatan(kegiatan.nama_kegiatan, 'ubah')"
             color="neutral"
             variant="outline"
             icon="i-lucide-pencil"
@@ -63,6 +63,18 @@
         <USkeleton class="h-28 w-full" />
       </div>
     </UCard>
+
+    <PilihKegiatanSama v-else-if="kandidat.length > 0" :kandidat="kandidat" @pilih="pilih" />
+
+    <UAlert
+      v-else-if="tidakDitemukan"
+      color="warning"
+      variant="subtle"
+      icon="i-lucide-calendar-x"
+      title="Kegiatan tidak ditemukan"
+      description="Tidak ada kegiatan dengan nama tersebut. Periksa kembali alamat halaman."
+      :actions="[{ label: 'Kembali ke daftar', color: 'warning', variant: 'outline', to: '/kegiatan' }]"
+    />
 
     <UCard v-else-if="kegiatan">
       <div class="space-y-6">
@@ -183,7 +195,7 @@
                 </p>
               </div>
               <UButton
-                :to="`/kegiatan/${idKegiatan}/presensi`"
+                :to="urlKegiatan(kegiatan.nama_kegiatan, 'presensi')"
                 color="primary"
                 variant="soft"
                 size="xs"
@@ -250,12 +262,12 @@
               </h2>
               <PermissionGate :permissions="['PENGUMUMAN_KELOLA']">
                 <UButton
-                  :to="`/pengumuman/buat?id_kegiatan=${encodeURIComponent(idKegiatan)}`"
                   color="neutral"
                   variant="outline"
                   size="xs"
                   icon="i-lucide-plus"
                   label="Buat Pengumuman Terkait"
+                  @click="buatPengumumanTerkait"
                 />
               </PermissionGate>
             </div>
@@ -279,8 +291,9 @@
               >
                 <div class="min-w-0 space-y-1">
                   <NuxtLink
-                    :to="`/pengumuman/${p.id_pengumuman}`"
+                    :to="urlPengumuman(p.judul)"
                     class="font-medium text-primary hover:underline"
+                    @click="ingatPengumuman(p.judul, p.id_pengumuman)"
                   >
                     {{ p.judul }}
                   </NuxtLink>
@@ -302,40 +315,48 @@
 import { kegiatanApi } from '~/api/kegiatan'
 import { presensiApi } from '~/api/presensi'
 import { pengumumanApi } from '~/api/pengumuman'
+import { useKegiatanDariNama } from '~/composables/useKegiatanDariNama'
+import { useIngatPengumuman } from '~/composables/usePengumumanDariJudul'
+import { apakahUuid } from '~/utils/anggota'
+import { urlKegiatan } from '~/utils/kegiatan'
+import { urlPengumuman } from '~/utils/pengumuman'
 import type { PengumumanItem, RekapKegiatanRespons, StatusKegiatan } from '#shared/types/entitas'
 
-// KF-04.3, KF-06, KF-07: Detail kegiatan, ringkasan kehadiran, dan pengumuman terkait.
+// KF-04.3, KF-06, KF-07: Detail kegiatan memakai parameter :namaKegiatan tanpa UUID di URL.
 definePageMeta({ permissions: ['KEGIATAN_LIHAT', 'KEGIATAN_KELOLA'] })
 
 const route = useRoute()
-const idKegiatan = computed(() => String(route.params.id))
+const namaKegiatan = computed(() => String(route.params.namaKegiatan))
 
 const { tanggalWaktu, persen } = useFormat()
 const { punya } = usePermission()
+const ingatPengumuman = useIngatPengumuman()
 const { konfirmasi } = useConfirm()
 const toast = useToast()
 
-const { data: hasil, pending, error, refresh } = await useApi(
-  () => `kegiatan-detail-${idKegiatan.value}`,
-  () => kegiatanApi.detail(idKegiatan.value),
-  { watch: [idKegiatan] }
-)
-
-const kegiatan = computed(() => hasil.value?.data ?? null)
+const { kegiatan, kandidat, idKegiatan, tidakDitemukan, pending, error, refresh, pilih }
+  = useKegiatanDariNama(namaKegiatan)
 
 useHead({
   title: computed(() => (kegiatan.value ? `${kegiatan.value.nama_kegiatan} - Kegiatan` : 'Detail Kegiatan'))
 })
 
-// Muat ringkasan rekap bila punya hak presensi
+// Titipkan id kegiatan di memori saat membuka Buat Pengumuman, tanpa menaruh UUID di URL.
+const pengumumanKegiatanAwal = useState<string | null>('pengumuman-kegiatan-awal', () => null)
+async function buatPengumumanTerkait() {
+  if (!idKegiatan.value) return
+  pengumumanKegiatanAwal.value = idKegiatan.value
+  await navigateTo('/pengumuman/buat')
+}
+
 const memuatRekap = ref(false)
 const ringkasanRekap = ref<RekapKegiatanRespons['ringkasan'] | null>(null)
 
-async function muatRingkasanRekap() {
+async function muatRingkasanRekap(id: string) {
   if (!punya(['PRESENSI_KELOLA', 'LAPORAN_PRESENSI'])) return
   memuatRekap.value = true
   try {
-    const res = await presensiApi.rekapKegiatan(idKegiatan.value)
+    const res = await presensiApi.rekapKegiatan(id)
     ringkasanRekap.value = res.data.ringkasan
   } catch {
     ringkasanRekap.value = null
@@ -344,15 +365,14 @@ async function muatRingkasanRekap() {
   }
 }
 
-// Muat pengumuman terkait kegiatan bila punya hak lihat pengumuman
 const memuatPengumuman = ref(false)
 const daftarPengumuman = ref<PengumumanItem[]>([])
 
-async function muatPengumumanTerkait() {
+async function muatPengumumanTerkait(id: string) {
   if (!punya(['PENGUMUMAN_LIHAT', 'PENGUMUMAN_KELOLA'])) return
   memuatPengumuman.value = true
   try {
-    const res = await pengumumanApi.daftar({ id_kegiatan: idKegiatan.value, limit: 10 })
+    const res = await pengumumanApi.daftar({ id_kegiatan: id, limit: 10 })
     daftarPengumuman.value = res.data
   } catch {
     daftarPengumuman.value = []
@@ -361,9 +381,14 @@ async function muatPengumumanTerkait() {
   }
 }
 
-watch(idKegiatan, () => {
-  void muatRingkasanRekap()
-  void muatPengumumanTerkait()
+watch(idKegiatan, (id) => {
+  if (!id) {
+    ringkasanRekap.value = null
+    daftarPengumuman.value = []
+    return
+  }
+  void muatRingkasanRekap(id)
+  void muatPengumumanTerkait(id)
 }, { immediate: true })
 
 const daftarStatusCepat: { label: string, value: StatusKegiatan }[] = [
@@ -378,7 +403,7 @@ const menghapus = ref(false)
 const galatAksi = ref('')
 
 async function ubahStatusCepat(statusBaru: StatusKegiatan) {
-  if (!kegiatan.value || kegiatan.value.status_kegiatan === statusBaru) return
+  if (!kegiatan.value || !idKegiatan.value || kegiatan.value.status_kegiatan === statusBaru) return
 
   if (statusBaru === 'DIBATALKAN') {
     const setuju = await konfirmasi({
@@ -404,7 +429,7 @@ async function ubahStatusCepat(statusBaru: StatusKegiatan) {
 }
 
 async function hapusKegiatan() {
-  if (!kegiatan.value) return
+  if (!kegiatan.value || !idKegiatan.value) return
   const setuju = await konfirmasi({
     judul: 'Hapus Kegiatan?',
     pesan: `Kegiatan "${kegiatan.value.nama_kegiatan}" akan dihapus permanen. Lanjutkan?`,
@@ -430,6 +455,7 @@ const melakukanCheckin = ref(false)
 const sudahCheckinLokal = ref(false)
 
 async function lakukanCheckin() {
+  if (!idKegiatan.value) return
   melakukanCheckin.value = true
   galatAksi.value = ''
   try {

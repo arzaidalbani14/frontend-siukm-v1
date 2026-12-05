@@ -84,6 +84,8 @@ import { z } from 'zod'
 import type { FormSubmitEvent } from '@nuxt/ui'
 import { pengumumanApi } from '~/api/pengumuman'
 import { kegiatanApi } from '~/api/kegiatan'
+import { useIngatPengumuman } from '~/composables/usePengumumanDariJudul'
+import { urlPengumuman } from '~/utils/pengumuman'
 
 // KF-05.1: Buat pengumuman (draf) atau buat + terbitkan secara berurutan (docs/fe.md 12.2 & 12.6).
 definePageMeta({ permissions: ['PENGUMUMAN_KELOLA'] })
@@ -91,7 +93,7 @@ useHead({ title: 'Buat Pengumuman' })
 
 const TANPA_KEGIATAN = 'TANPA_KEGIATAN'
 
-const route = useRoute()
+const ingatPengumuman = useIngatPengumuman()
 const { konfirmasi } = useConfirm()
 const toast = useToast()
 const { tanggal } = useFormat()
@@ -116,9 +118,11 @@ const skema = z.object({
 })
 type Isian = z.output<typeof skema>
 
-const awalKegiatan = typeof route.query.id_kegiatan === 'string' && route.query.id_kegiatan.trim()
-  ? route.query.id_kegiatan.trim()
-  : TANPA_KEGIATAN
+const pengumumanKegiatanAwal = useState<string | null>('pengumuman-kegiatan-awal', () => null)
+const dariMemori = pengumumanKegiatanAwal.value
+pengumumanKegiatanAwal.value = null
+
+const awalKegiatan = dariMemori || TANPA_KEGIATAN
 
 const state = reactive<Isian>({
   judul: '',
@@ -147,26 +151,28 @@ async function kirimFormulir(_e: FormSubmitEvent<Isian>) {
   galatServer.value = {}
 
   let idBaru: string | null = null
+  const judulSimpan = state.judul.trim()
   try {
     const resBuat = await pengumumanApi.tambah({
-      judul: state.judul.trim(),
+      judul: judulSimpan,
       isi: state.isi.trim(),
       ...(state.id_kegiatan && state.id_kegiatan !== TANPA_KEGIATAN
         ? { id_kegiatan: state.id_kegiatan }
         : {})
     })
     idBaru = resBuat.data.id_pengumuman
+    ingatPengumuman(resBuat.data.judul, idBaru)
 
     if (!langsungTerbit) {
       toast.add({ title: 'Pengumuman berhasil disimpan sebagai draf.', color: 'success' })
-      await navigateTo(`/pengumuman/${idBaru}`)
+      await navigateTo(urlPengumuman(resBuat.data.judul))
       return
     }
 
     // Panggilan kedua berurutan untuk menerbitkan (docs/fe.md 12.6)
     await pengumumanApi.terbitkan(idBaru)
     toast.add({ title: 'Pengumuman berhasil dibuat dan diterbitkan.', color: 'success' })
-    await navigateTo(`/pengumuman/${idBaru}`)
+    await navigateTo(urlPengumuman(resBuat.data.judul))
   } catch (e) {
     if (idBaru) {
       // Panggilan pertama sukses (tersimpan sebagai draf), panggilan kedua gagal
@@ -175,7 +181,7 @@ async function kirimFormulir(_e: FormSubmitEvent<Isian>) {
         description: 'Anda dapat mencoba menerbitkannya kembali dari halaman detail pengumuman.',
         color: 'warning'
       })
-      await navigateTo(`/pengumuman/${idBaru}`)
+      await navigateTo(urlPengumuman(judulSimpan))
       return
     }
 

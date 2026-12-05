@@ -111,8 +111,9 @@
           <NuxtLink
             v-for="item in dataAdmin.tren_kehadiran"
             :key="item.id_kegiatan"
-            :to="`/kegiatan/${item.id_kegiatan}/presensi`"
+            :to="urlKegiatan(item.nama_kegiatan, 'presensi')"
             class="block rounded-lg border border-default p-3 transition hover:bg-elevated"
+            @click="ingatKegiatan(item.nama_kegiatan, item.id_kegiatan)"
           >
             <div class="flex items-center justify-between gap-3 text-sm">
               <div class="min-w-0">
@@ -170,8 +171,9 @@
               class="py-3 first:pt-0 last:pb-0"
             >
               <NuxtLink
-                :to="`/kegiatan/${k.id_kegiatan}`"
+                :to="urlKegiatan(k.nama_kegiatan)"
                 class="flex items-start justify-between gap-3 rounded-md p-1.5 -m-1.5 hover:bg-elevated"
+                @click="ingatKegiatan(k.nama_kegiatan, k.id_kegiatan)"
               >
                 <div class="min-w-0 space-y-1">
                   <p class="truncate text-sm font-semibold text-highlighted">
@@ -225,8 +227,9 @@
               class="py-3 first:pt-0 last:pb-0"
             >
               <NuxtLink
-                :to="`/pengumuman/${p.id_pengumuman}`"
+                :to="urlPengumuman(p.judul)"
                 class="flex items-start justify-between gap-3 rounded-md p-1.5 -m-1.5 hover:bg-elevated"
+                @click="ingatPengumuman(p.judul, p.id_pengumuman)"
               >
                 <div class="min-w-0 space-y-0.5">
                   <p class="text-sm font-semibold text-highlighted">
@@ -294,6 +297,10 @@
 
 <script setup lang="ts">
 import { dashboardApi } from '~/api/dashboard'
+import { useIngatKegiatan } from '~/composables/useKegiatanDariNama'
+import { useIngatPengumuman } from '~/composables/usePengumumanDariJudul'
+import { urlKegiatan } from '~/utils/kegiatan'
+import { urlPengumuman } from '~/utils/pengumuman'
 import type { DashboardAdmin } from '#shared/types/entitas'
 
 // KF-13: Ringkasan beranda menyesuaikan peran pengguna.
@@ -302,6 +309,8 @@ useHead({ title: 'Dashboard' })
 
 const auth = useAuthStore()
 const { rupiah, tanggalWaktu, persen } = useFormat()
+const ingatKegiatan = useIngatKegiatan()
+const ingatPengumuman = useIngatPengumuman()
 
 const { data: hasil, pending, error, refresh } = await useApi(
   'dashboard-utama',

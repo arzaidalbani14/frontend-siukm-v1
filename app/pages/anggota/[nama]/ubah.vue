@@ -200,7 +200,7 @@ const state = reactive<Isian>({
 
 // Id hanya dipakai di dalam kode untuk memanggil API; tidak ada di URL maupun tampilan.
 const { anggota, kandidat, idAnggota, tidakDitemukan, pending, error, refresh, pilih }
-  = useAnggotaDariNama(namaAnggota)
+  = useAnggotaDariNama(namaAnggota, 'ubah')
 
 watch(anggota, (a) => {
   if (!a) return

@@ -118,6 +118,8 @@
 import { z } from 'zod'
 import type { FormSubmitEvent } from '@nuxt/ui'
 import { kegiatanApi } from '~/api/kegiatan'
+import { useIngatKegiatan } from '~/composables/useKegiatanDariNama'
+import { urlKegiatan } from '~/utils/kegiatan'
 import type { StatusKegiatan } from '#shared/types/entitas'
 
 // KF-04.1: Buat kegiatan baru oleh Admin/Pengurus.
@@ -125,6 +127,7 @@ definePageMeta({ permissions: ['KEGIATAN_KELOLA'] })
 useHead({ title: 'Tambah Kegiatan' })
 
 const { dariInputDateTimeWib } = useFormat()
+const ingatKegiatan = useIngatKegiatan()
 const toast = useToast()
 
 const opsiStatus: { label: string, value: StatusKegiatan }[] = [
@@ -177,7 +180,8 @@ async function simpan(_e: FormSubmitEvent<Isian>) {
       ...(state.deskripsi.trim() ? { deskripsi: state.deskripsi.trim() } : {})
     })
     toast.add({ title: 'Kegiatan berhasil dibuat.', color: 'success' })
-    await navigateTo(`/kegiatan/${res.data.id_kegiatan}`)
+    ingatKegiatan(res.data.nama_kegiatan, res.data.id_kegiatan)
+    await navigateTo(urlKegiatan(res.data.nama_kegiatan))
   } catch (e) {
     if (!isApiError(e)) {
       galatUmum.value = 'Terjadi kesalahan tak terduga. Silakan coba lagi.'

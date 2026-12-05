@@ -107,8 +107,9 @@
       >
         <template #sel-nama_kegiatan="{ baris }">
           <NuxtLink
-            :to="`/kegiatan/${baris.id_kegiatan}/presensi`"
+            :to="urlKegiatan(baris.nama_kegiatan as string, 'presensi')"
             class="font-semibold text-primary hover:underline"
+            @click="ingatKegiatan(baris.nama_kegiatan as string, baris.id_kegiatan as string)"
           >
             {{ baris.nama_kegiatan }}
           </NuxtLink>
@@ -126,12 +127,13 @@
 
         <template #aksi="{ baris }">
           <UButton
-            :to="`/kegiatan/${baris.id_kegiatan}/presensi`"
+            :to="urlKegiatan(baris.nama_kegiatan as string, 'presensi')"
             color="primary"
             variant="soft"
             size="xs"
             trailing-icon="i-lucide-arrow-right"
             label="Detail Presensi"
+            @click="ingatKegiatan(baris.nama_kegiatan as string, baris.id_kegiatan as string)"
           />
         </template>
       </DataTable>
@@ -141,6 +143,8 @@
 
 <script setup lang="ts">
 import { presensiApi } from '~/api/presensi'
+import { useIngatKegiatan } from '~/composables/useKegiatanDariNama'
+import { urlKegiatan } from '~/utils/kegiatan'
 import type { KolomTabel } from '~/components/DataTable.vue'
 import type { FormatEkspor } from '#shared/types/entitas'
 
@@ -149,6 +153,7 @@ definePageMeta({ permissions: ['PRESENSI_KELOLA', 'LAPORAN_PRESENSI'] })
 useHead({ title: 'Rekap Kehadiran' })
 
 const { tanggal, tanggalWaktu, persen } = useFormat()
+const ingatKegiatan = useIngatKegiatan()
 const toast = useToast()
 
 const defaultRentang = rentangBulanIniWib()

@@ -5,7 +5,10 @@
       :deskripsi="kegiatan ? `Perbarui jadwal dan detail ${kegiatan.nama_kegiatan}` : 'Memuat kegiatan...'"
       :breadcrumb="[
         { label: 'Daftar Kegiatan', to: '/kegiatan' },
-        { label: kegiatan?.nama_kegiatan ?? 'Detail Kegiatan', to: `/kegiatan/${idKegiatan}` },
+        {
+          label: kegiatan?.nama_kegiatan ?? (apakahUuid(namaKegiatan) ? 'Detail Kegiatan' : namaKegiatan),
+          to: kegiatan ? urlKegiatan(kegiatan.nama_kegiatan) : undefined
+        },
         { label: 'Ubah Kegiatan' }
       ]"
     />
@@ -25,6 +28,18 @@
         <USkeleton v-for="n in 4" :key="n" class="h-10 w-full" />
       </div>
     </UCard>
+
+    <PilihKegiatanSama v-else-if="kandidat.length > 0" :kandidat="kandidat" @pilih="pilih" />
+
+    <UAlert
+      v-else-if="tidakDitemukan"
+      color="warning"
+      variant="subtle"
+      icon="i-lucide-calendar-x"
+      title="Kegiatan tidak ditemukan"
+      description="Tidak ada kegiatan dengan nama tersebut. Periksa kembali alamat halaman."
+      :actions="[{ label: 'Kembali ke daftar', color: 'warning', variant: 'outline', to: '/kegiatan' }]"
+    />
 
     <UCard v-else-if="kegiatan">
       <UAlert
@@ -104,7 +119,7 @@
         </FormField>
 
         <div class="flex items-center justify-end gap-2 border-t border-default pt-4">
-          <UButton :to="`/kegiatan/${idKegiatan}`" color="neutral" variant="outline" label="Batal" />
+          <UButton :to="urlKegiatan(kegiatan.nama_kegiatan)" color="neutral" variant="outline" label="Batal" />
           <UButton type="submit" icon="i-lucide-save" label="Simpan Perubahan" :loading="menyimpan" />
         </div>
       </UForm>
@@ -116,16 +131,20 @@
 import { z } from 'zod'
 import type { FormSubmitEvent } from '@nuxt/ui'
 import { kegiatanApi } from '~/api/kegiatan'
+import { useIngatKegiatan, useKegiatanDariNama } from '~/composables/useKegiatanDariNama'
+import { apakahUuid } from '~/utils/anggota'
+import { urlKegiatan } from '~/utils/kegiatan'
 import type { StatusKegiatan } from '#shared/types/entitas'
 
-// KF-04.1: Ubah data dan jadwal kegiatan oleh Admin/Pengurus.
+// KF-04.1: Ubah data dan jadwal kegiatan memakai parameter :namaKegiatan di URL.
 definePageMeta({ permissions: ['KEGIATAN_KELOLA'] })
 useHead({ title: 'Ubah Kegiatan' })
 
 const route = useRoute()
-const idKegiatan = computed(() => String(route.params.id))
+const namaKegiatan = computed(() => String(route.params.namaKegiatan))
 
 const { keInputDateTimeWib, dariInputDateTimeWib } = useFormat()
+const ingatKegiatan = useIngatKegiatan()
 const { konfirmasi } = useConfirm()
 const toast = useToast()
 
@@ -161,13 +180,8 @@ const state = reactive<Isian>({
   deskripsi: ''
 })
 
-const { data: hasil, pending, error, refresh } = await useApi(
-  () => `kegiatan-ubah-${idKegiatan.value}`,
-  () => kegiatanApi.detail(idKegiatan.value),
-  { watch: [idKegiatan] }
-)
-
-const kegiatan = computed(() => hasil.value?.data ?? null)
+const { kegiatan, kandidat, idKegiatan, tidakDitemukan, pending, error, refresh, pilih }
+  = useKegiatanDariNama(namaKegiatan, 'ubah')
 
 watch(kegiatan, (k) => {
   if (!k) return
@@ -184,10 +198,13 @@ const galatUmum = ref('')
 const galatServer = ref<Record<string, string>>({})
 
 async function simpan(_e: FormSubmitEvent<Isian>) {
+  const id = idKegiatan.value
+  if (!id) return
+
   if (kegiatan.value && state.status_kegiatan === 'DIBATALKAN' && kegiatan.value.status_kegiatan !== 'DIBATALKAN') {
     const setuju = await konfirmasi({
       judul: 'Batalkan Kegiatan?',
-      pesan: `Mengubah status kegiatan menjadi DIBATALKAN akan menutup pencatatan presensi. Lanjutkan?`,
+      pesan: 'Mengubah status kegiatan menjadi DIBATALKAN akan menutup pencatatan presensi. Lanjutkan?',
       labelYa: 'Ya, Simpan',
       jenis: 'bahaya'
     })
@@ -198,7 +215,7 @@ async function simpan(_e: FormSubmitEvent<Isian>) {
   galatUmum.value = ''
   galatServer.value = {}
   try {
-    await kegiatanApi.ubah(idKegiatan.value, {
+    await kegiatanApi.ubah(id, {
       nama_kegiatan: state.nama_kegiatan.trim(),
       tanggal_mulai: dariInputDateTimeWib(state.tanggal_mulai),
       tanggal_selesai: dariInputDateTimeWib(state.tanggal_selesai),
@@ -207,7 +224,8 @@ async function simpan(_e: FormSubmitEvent<Isian>) {
       deskripsi: state.deskripsi.trim() || null
     })
     toast.add({ title: 'Kegiatan berhasil diperbarui.', color: 'success' })
-    await navigateTo(`/kegiatan/${idKegiatan.value}`)
+    ingatKegiatan(state.nama_kegiatan, id)
+    await navigateTo(urlKegiatan(state.nama_kegiatan))
   } catch (e) {
     if (!isApiError(e)) {
       galatUmum.value = 'Terjadi kesalahan tak terduga. Silakan coba lagi.'

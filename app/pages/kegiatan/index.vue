@@ -78,8 +78,9 @@
         <template #sel-nama_kegiatan="{ baris }">
           <div class="space-y-0.5">
             <NuxtLink
-              :to="`/kegiatan/${baris.id_kegiatan}`"
+              :to="urlKegiatan(baris.nama_kegiatan as string)"
               class="font-semibold text-primary hover:underline"
+              @click="ingatKegiatan(baris.nama_kegiatan as string, baris.id_kegiatan as string)"
             >
               {{ baris.nama_kegiatan }}
             </NuxtLink>
@@ -122,31 +123,34 @@
         <template #aksi="{ baris }">
           <div class="flex flex-wrap items-center justify-end gap-1">
             <UButton
-              :to="`/kegiatan/${baris.id_kegiatan}`"
+              :to="urlKegiatan(baris.nama_kegiatan as string)"
               color="neutral"
               variant="ghost"
               size="xs"
               icon="i-lucide-eye"
               label="Detail"
+              @click="ingatKegiatan(baris.nama_kegiatan as string, baris.id_kegiatan as string)"
             />
             <PermissionGate :permissions="['PRESENSI_KELOLA', 'LAPORAN_PRESENSI']">
               <UButton
-                :to="`/kegiatan/${baris.id_kegiatan}/presensi`"
+                :to="urlKegiatan(baris.nama_kegiatan as string, 'presensi')"
                 color="primary"
                 variant="soft"
                 size="xs"
                 icon="i-lucide-clipboard-check"
                 label="Presensi"
+                @click="ingatKegiatan(baris.nama_kegiatan as string, baris.id_kegiatan as string)"
               />
             </PermissionGate>
             <PermissionGate :permissions="['KEGIATAN_KELOLA']">
               <UButton
-                :to="`/kegiatan/${baris.id_kegiatan}/ubah`"
+                :to="urlKegiatan(baris.nama_kegiatan as string, 'ubah')"
                 color="neutral"
                 variant="ghost"
                 size="xs"
                 icon="i-lucide-pencil"
                 aria-label="Ubah kegiatan"
+                @click="ingatKegiatan(baris.nama_kegiatan as string, baris.id_kegiatan as string)"
               />
               <UButton
                 color="error"
@@ -168,6 +172,8 @@
 <script setup lang="ts">
 import { refDebounced } from '@vueuse/core'
 import { kegiatanApi } from '~/api/kegiatan'
+import { useIngatKegiatan } from '~/composables/useKegiatanDariNama'
+import { urlKegiatan } from '~/utils/kegiatan'
 import type { KolomTabel } from '~/components/DataTable.vue'
 import type { KegiatanItem, StatusKegiatan } from '#shared/types/entitas'
 
@@ -177,6 +183,7 @@ useHead({ title: 'Daftar Kegiatan' })
 
 const { tanggalWaktu } = useFormat()
 const { punya } = usePermission()
+const ingatKegiatan = useIngatKegiatan()
 const { konfirmasi } = useConfirm()
 const toast = useToast()
 

@@ -1,5 +1,6 @@
 import type { MaybeRefOrGetter } from 'vue'
 import { anggotaApi } from '~/api/anggota'
+import { apakahUuid, samaNama, urlAnggota } from '~/utils/anggota'
 import type { AnggotaDetail, AnggotaItem } from '#shared/types/entitas'
 
 interface HasilCari {
@@ -11,7 +12,6 @@ const KUNCI_PILIHAN = 'anggota-pilihan'
 
 /**
  * Mengingat pasangan nama -> id hanya di memori (useState), tidak di URL dan tidak di storage browser.
- * Dipanggil saat pengguna membuka anggota dari daftar, supaya nama kembar tidak perlu dipilih ulang.
  */
 export function useIngatAnggota() {
   const pilihan = useState<Record<string, string>>(KUNCI_PILIHAN, () => ({}))
@@ -21,12 +21,10 @@ export function useIngatAnggota() {
 }
 
 /**
- * Memuat detail anggota dari NAMA di URL (KF-03.1). Urutan:
- * 1. id yang diingat di memori (dari daftar/tambah/ubah);
- * 2. pencarian ke back-end (`GET /anggota?q=nama`) lalu cocokkan nama persis.
- * Bila ada beberapa anggota bernama sama, `kandidat` terisi dan pengguna memilih satu.
+ * Memuat detail anggota dari NAMA di URL (KF-03.1).
+ * Bila pengguna membuka URL lama yang masih memuat UUID, otomatis diganti menjadi /anggota/:nama.
  */
-export function useAnggotaDariNama(nama: MaybeRefOrGetter<string>) {
+export function useAnggotaDariNama(nama: MaybeRefOrGetter<string>, sub?: 'ubah') {
   const pilihan = useState<Record<string, string>>(KUNCI_PILIHAN, () => ({}))
   const ingat = useIngatAnggota()
   const target = computed(() => toValue(nama).trim().toLowerCase())
@@ -34,6 +32,22 @@ export function useAnggotaDariNama(nama: MaybeRefOrGetter<string>) {
   const { data, pending, error, refresh } = useAsyncData<HasilCari>(
     () => `anggota-nama-${target.value}`,
     async () => {
+      const mentah = toValue(nama).trim()
+
+      // Jika URL di bilah alamat masih berupa UUID, muat detailnya lalu ganti URL ke nama.
+      if (apakahUuid(mentah)) {
+        try {
+          const res = await anggotaApi.detail(mentah)
+          ingat(res.data.nama, res.data.id_anggota)
+          if (import.meta.client) {
+            void navigateTo(urlAnggota(res.data.nama, sub), { replace: true })
+          }
+          return { anggota: res.data, kandidat: [] }
+        } catch {
+          return { anggota: null, kandidat: [] }
+        }
+      }
+
       const idTersimpan = pilihan.value[target.value]
       if (idTersimpan) {
         try {
@@ -44,7 +58,7 @@ export function useAnggotaDariNama(nama: MaybeRefOrGetter<string>) {
         }
       }
 
-      const res = await anggotaApi.daftar({ q: toValue(nama).trim(), limit: 50 })
+      const res = await anggotaApi.daftar({ q: mentah, limit: 50 })
       const cocok = res.data.filter(a => samaNama(a.nama, target.value))
       const satu = cocok.length === 1 ? cocok[0] : undefined
       if (satu) {
@@ -59,7 +73,6 @@ export function useAnggotaDariNama(nama: MaybeRefOrGetter<string>) {
 
   const anggota = computed(() => data.value?.anggota ?? null)
   const kandidat = computed(() => data.value?.kandidat ?? [])
-  // Hanya dipakai di dalam kode (panggilan API), tidak pernah ditampilkan.
   const idAnggota = computed(() => anggota.value?.id_anggota ?? null)
   const tidakDitemukan = computed(() =>
     !pending.value && !error.value && !!data.value && !anggota.value && kandidat.value.length === 0
