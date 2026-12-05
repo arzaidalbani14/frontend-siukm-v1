@@ -26,6 +26,7 @@ Cara membaca contoh:
 11. [Belum ada di API](#10-belum-ada-di-api)
 12. [Page yang akan dibuat](#11-page-yang-akan-dibuat)
 13. [Pemetaan page ke endpoint](#12-pemetaan-page-ke-endpoint)
+14. [Status implementasi front-end: yang belum ada](#13-status-implementasi-front-end-yang-belum-ada)
 
 ---
 
@@ -2047,3 +2048,41 @@ Keputusan yang sudah disepakati:
 Pengingat:
 - Admin tidak punya fitur Iuran, dan Bendahara tidak boleh membuka Kegiatan atau Pengumuman (403). Jangan tampilkan menunya.
 
+
+---
+
+## 13. Status implementasi front-end: yang belum ada
+
+Catatan kemajuan front-end (hasil pemeriksaan kode per 2026-12-05). Bagian ini bukan kontrak API. Role Admin sudah lengkap; yang tersisa hanya role Anggota dan Bendahara. Pemetaan endpoint tiap halaman ada di bagian 12.
+
+### 13.1 Role Anggota
+
+| Item | Keadaan | Endpoint (bagian 12.4) |
+|---|---|---|
+| Profil Saya `/profil` (KF-03.3) | Masih halaman kosong. Belum ada lihat dan ubah profil. | `GET` `/profil`, `PUT` `/profil` |
+| Iuran Saya `/iuran/saya` (KF-12) | Masih halaman kosong. Belum ada ringkasan, daftar tagihan dengan pembayaran, filter status dan tahun, dan penampil bukti. | `GET` `/iuran/saya`, `GET` `/transaksi/:id/bukti` |
+| Dashboard Anggota (KF-13) | Baru 2 kartu (kehadiran saya, sisa iuran). Belum ada kegiatan mendatang dengan check-in cepat, pengumuman terbaru, dan peringatan `ada_tunggakan`. | `GET` `/dashboard`, `POST` `/kegiatan/:id/checkin` |
+| Akun `NONAKTIF` | Belum ada tampilan khusus untuk 403 "akun tidak aktif" (dashboard, check-in, iuran). | (403 dari endpoint terkait) |
+| Riwayat kehadiran pribadi | Belum dibuat karena belum ada endpoint (lihat 12.5). Jangan dibangun dulu. | tidak ada |
+
+Sudah ada dan dipakai juga oleh Anggota: daftar kegiatan, detail kegiatan dengan check-in, daftar dan detail pengumuman.
+
+### 13.2 Role Bendahara
+
+| Item | Keadaan | Endpoint (bagian 12.3) |
+|---|---|---|
+| Kategori Iuran `/iuran/kategori` (KF-08) | Masih halaman kosong. Perlu daftar, modal tambah dan ubah, aktifkan atau nonaktifkan. Tanpa tombol hapus. | `GET/POST` `/kategori-iuran`, `PUT` `/kategori-iuran/:id` |
+| Periode Iuran `/iuran/periode` (KF-08) | Masih halaman kosong. Perlu daftar, modal tambah dan ubah, hapus dengan konfirmasi (409 bila sudah bertagihan), dan tombol Buat Tagihan. | `GET/POST` `/periode-iuran`, `PUT/DELETE` `/periode-iuran/:id`, `POST` `/tagihan` |
+| Status Pembayaran `/iuran/tagihan` (KF-10) | Masih halaman kosong. Perlu filter, status Lunas, Sebagian, Menunggak, dan Belum bayar, kartu ringkasan dari `meta.ringkasan`, dan tombol Bayar yang membawa tagihan ke form transaksi. | `GET` `/tagihan/status` |
+| Catat Pembayaran `/iuran/transaksi` (KF-09) | Masih halaman kosong. Perlu form dengan unggah bukti (maks 5 MB, JPG/PNG/PDF) dan galat 422 di dekat field `jumlah_bayar`. | `POST` `/transaksi` (multipart) |
+| Riwayat Transaksi | Belum dibuat, termasuk penampil bukti. Bisa berupa tab di Catat Pembayaran. | `GET` `/transaksi`, `GET` `/transaksi/:id/bukti` |
+| Laporan Arus Kas `/laporan/arus-kas` (KF-11, KF-14) | Masih halaman kosong. Perlu filter bulanan atau tahunan, grafik dari `rincian[]` (isi nol di klien untuk bulan tanpa transaksi), dan ekspor PDF dan Excel. | `GET` `/laporan/arus-kas`, `GET` `/ekspor/keuangan` |
+| Dashboard Bendahara (KF-13) | Baru 3 kartu. Belum ada grafik `arus_kas_bulanan` dan daftar `tunggakan_teratas`. | `GET` `/dashboard` |
+| Daftar anggota baca-saja | Diputuskan boleh. Halaman `/anggota` sudah mengizinkan `ANGGOTA_LIHAT` dan menyembunyikan aksi `ANGGOTA_KELOLA`. Tinggal diuji dengan akun Bendahara; bila back-end menjawab 403, sampaikan ke tim back-end. | `GET` `/anggota` |
+
+### 13.3 Kebutuhan bersama Anggota dan Bendahara
+
+- Modul API `app/api/iuran.ts`, `laporan.ts`, dan `profil.ts` belum ada.
+- Tipe iuran, laporan, dan profil belum ada di `shared/types/entitas.ts`. Tulis dari bagian 7 dan 8 dokumen ini, bukan dari class diagram.
+- Komponen penampil bukti dipakai Anggota dan Bendahara. Bukti diambil sebagai blob dengan token (bukan `<img src>`), dari `GET` `/transaksi/:id/bukti`.
+- Grafik (Bendahara dan nantinya Admin) membutuhkan `chart.js` dan `vue-chartjs`, serta komponen `ChartCard` dengan prefix `Lazy`. Paketnya belum dipasang.

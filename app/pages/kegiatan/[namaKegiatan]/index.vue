@@ -157,27 +157,34 @@
 
           <!-- Check-in mandiri bila diakses oleh Anggota -->
           <PermissionGate :permissions="['PRESENSI_MANDIRI']">
-            <div v-if="kegiatan.presensi_saya" class="mt-5 border-t border-default pt-4 flex flex-wrap items-center justify-between gap-3">
-              <div v-if="kegiatan.presensi_saya.tercatat" class="flex items-center gap-2 text-sm">
-                <UIcon name="i-lucide-circle-check" class="size-5 text-success" />
-                <span>
-                  Presensi Anda sudah tercatat:
-                  <strong>{{ kegiatan.presensi_saya.status_kehadiran }}</strong>
-                  ({{ tanggalWaktu(kegiatan.presensi_saya.waktu_presensi) }})
-                </span>
-              </div>
-              <div v-else class="text-sm text-muted">
-                {{ kegiatan.sesi_presensi_dibuka ? 'Sesi presensi sedang dibuka. Silakan lakukan check-in.' : 'Sesi presensi belum dibuka atau telah berakhir.' }}
-              </div>
-
-              <UButton
-                v-if="!kegiatan.presensi_saya.tercatat"
-                icon="i-lucide-check"
-                label="Check-in Kehadiran"
-                :disabled="!kegiatan.sesi_presensi_dibuka || sudahCheckinLokal"
-                :loading="melakukanCheckin"
-                @click="lakukanCheckin"
+            <div v-if="kegiatan.presensi_saya" class="mt-5 border-t border-default pt-4 space-y-3">
+              <KeanggotaanNonaktif
+                v-if="auth.pengguna?.status_keanggotaan === 'NONAKTIF'"
+                ringkas
+                pesan="Keanggotaan Anda sedang tidak aktif sehingga check-in kehadiran tidak dapat dilakukan."
               />
+              <div class="flex flex-wrap items-center justify-between gap-3">
+                <div v-if="kegiatan.presensi_saya.tercatat" class="flex items-center gap-2 text-sm">
+                  <UIcon name="i-lucide-circle-check" class="size-5 text-success" />
+                  <span>
+                    Presensi Anda sudah tercatat:
+                    <strong>{{ kegiatan.presensi_saya.status_kehadiran }}</strong>
+                    ({{ tanggalWaktu(kegiatan.presensi_saya.waktu_presensi) }})
+                  </span>
+                </div>
+                <div v-else class="text-sm text-muted">
+                  {{ kegiatan.sesi_presensi_dibuka ? 'Sesi presensi sedang dibuka. Silakan lakukan check-in.' : 'Sesi presensi belum dibuka atau telah berakhir.' }}
+                </div>
+
+                <UButton
+                  v-if="!kegiatan.presensi_saya.tercatat"
+                  icon="i-lucide-check"
+                  label="Check-in Kehadiran"
+                  :disabled="!kegiatan.sesi_presensi_dibuka || sudahCheckinLokal || auth.pengguna?.status_keanggotaan === 'NONAKTIF'"
+                  :loading="melakukanCheckin"
+                  @click="lakukanCheckin"
+                />
+              </div>
             </div>
           </PermissionGate>
         </div>
@@ -315,6 +322,7 @@
 import { kegiatanApi } from '~/api/kegiatan'
 import { presensiApi } from '~/api/presensi'
 import { pengumumanApi } from '~/api/pengumuman'
+import KeanggotaanNonaktif from '~/components/KeanggotaanNonaktif.vue'
 import { useKegiatanDariNama } from '~/composables/useKegiatanDariNama'
 import { useIngatPengumuman } from '~/composables/usePengumumanDariJudul'
 import { apakahUuid } from '~/utils/anggota'
@@ -325,6 +333,7 @@ import type { PengumumanItem, RekapKegiatanRespons, StatusKegiatan } from '#shar
 // KF-04.3, KF-06, KF-07: Detail kegiatan memakai parameter :namaKegiatan tanpa UUID di URL.
 definePageMeta({ permissions: ['KEGIATAN_LIHAT', 'KEGIATAN_KELOLA'] })
 
+const auth = useAuthStore()
 const route = useRoute()
 const namaKegiatan = computed(() => String(route.params.namaKegiatan))
 

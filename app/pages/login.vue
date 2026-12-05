@@ -8,9 +8,6 @@
   >
     <template #header>
       <div class="flex items-start gap-3.5">
-        <span class="flex size-11 shrink-0 items-center justify-center rounded-xl bg-blue-600 text-white shadow-sm">
-          <UIcon name="i-lucide-log-in" class="size-5" />
-        </span>
         <div>
           <h2 class="text-xl font-bold tracking-tight text-slate-900">
             Masuk ke Akun Anda

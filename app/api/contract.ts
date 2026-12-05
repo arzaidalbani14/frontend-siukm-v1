@@ -63,6 +63,7 @@ export interface Sesi {
     email: string
     nama: string | null
     peran: string | null
+    status_keanggotaan: 'AKTIF' | 'NONAKTIF' | null
   }
   hakAkses: string[]
 }
@@ -82,6 +83,9 @@ export function normalisasiSesi(data: LoginRespons | MeRespons): Sesi {
 
   const idMentah = sumberPengguna.id_pengguna
   const idPengguna = idMentah !== undefined && idMentah !== null ? String(idMentah) : null
+  const statusKeanggotaan = sumberPengguna.status_keanggotaan === 'AKTIF' || sumberPengguna.status_keanggotaan === 'NONAKTIF'
+    ? sumberPengguna.status_keanggotaan
+    : null
 
   return {
     token,
@@ -89,7 +93,8 @@ export function normalisasiSesi(data: LoginRespons | MeRespons): Sesi {
       id_pengguna: idPengguna,
       email: sumberPengguna.email,
       nama: sumberPengguna.nama ?? null,
-      peran: sumberPengguna.peran ?? null
+      peran: sumberPengguna.peran ?? null,
+      status_keanggotaan: statusKeanggotaan
     },
     hakAkses: [...hakAkses]
   }

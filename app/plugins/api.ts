@@ -1,6 +1,7 @@
 import type { FetchOptions } from 'ofetch'
 import type { ApiResult } from '#shared/types/api'
 import { HEADER_TOKEN_BARU, SKEMA_AUTH } from '~/api/contract'
+import { apakahKeanggotaanNonaktif } from '~/utils/galat'
 
 export interface ApiOptions extends Omit<FetchOptions<'json' | 'blob'>, 'baseURL' | 'onRequest' | 'onResponse' | 'onResponseError'> {
   /** Jangan alihkan ke /login saat 401 (login gagal, logout). */
@@ -10,6 +11,12 @@ export interface ApiOptions extends Omit<FetchOptions<'json' | 'blob'>, 'baseURL
 }
 
 export type QueryUnduh = Record<string, string | number | boolean | null | undefined>
+
+export interface HasilBlob {
+  blob: Blob
+  contentType: string
+  namaBerkas: string
+}
 
 function bentukEnvelope(nilai: unknown): nilai is { sukses: boolean, data?: unknown, meta?: unknown, pesan?: string, galat?: GalatItem[] } {
   return typeof nilai === 'object' && nilai !== null && 'sukses' in nilai
@@ -65,10 +72,10 @@ export default defineNuxtPlugin(() => {
   }
 
   /**
-   * Mengunduh berkas biner terautentikasi (PDF/Excel) sebagai blob dan memicu unduhan browser
-   * (docs/fe.md bagian 0 dan 8, CLAUDE.md bagian 10).
+   * Mengambil berkas biner terautentikasi (bukti pembayaran JPG/PNG/PDF atau ekspor laporan)
+   * sebagai Blob beserta tipe MIME dan nama berkas dari header Content-Disposition.
    */
-  async function unduh(path: string, query?: QueryUnduh, namaBawaan = 'unduhan'): Promise<void> {
+  async function ambilBlob(path: string, query?: QueryUnduh, namaBawaan = 'berkas'): Promise<HasilBlob> {
     const auth = useAuthStore()
     const qs = new URLSearchParams()
     if (query) {
@@ -101,12 +108,22 @@ export default defineNuxtPlugin(() => {
     }
 
     const blob = await res.blob()
-    const nama = ekstrakNamaBerkas(res.headers.get('Content-Disposition'), namaBawaan)
+    const contentType = res.headers.get('Content-Type')?.split(';')[0]?.trim() || blob.type || 'application/octet-stream'
+    const namaBerkas = ekstrakNamaBerkas(res.headers.get('Content-Disposition'), namaBawaan)
+    return { blob, contentType, namaBerkas }
+  }
+
+  /**
+   * Mengunduh berkas biner terautentikasi (PDF/Excel) sebagai blob dan memicu penyimpanan browser
+   * (docs/fe.md bagian 0 dan 8, CLAUDE.md bagian 10).
+   */
+  async function unduh(path: string, query?: QueryUnduh, namaBawaan = 'unduhan'): Promise<void> {
+    const { blob, namaBerkas } = await ambilBlob(path, query, namaBawaan)
     const objekUrl = URL.createObjectURL(blob)
     try {
       const tautan = document.createElement('a')
       tautan.href = objekUrl
-      tautan.download = nama
+      tautan.download = namaBerkas
       document.body.appendChild(tautan)
       tautan.click()
       tautan.remove()
@@ -138,7 +155,12 @@ export default defineNuxtPlugin(() => {
         }
         break
       case 403:
-        if (!o.senyap) void navigateTo(HALAMAN_AKSES_DITOLAK)
+        if (apakahKeanggotaanNonaktif(err)) {
+          // Anggota berstatus NONAKTIF: tandai di sesi dan biarkan halaman menampilkan state khusus
+          useAuthStore().tandaiKeanggotaanNonaktif()
+        } else if (!o.senyap) {
+          void navigateTo(HALAMAN_AKSES_DITOLAK)
+        }
         break
       case 409:
         if (!o.senyap && !adaGalatField) toast.add({ title: pesan, color: 'warning' })
@@ -149,9 +171,9 @@ export default defineNuxtPlugin(() => {
       default:
         if (status >= 500 && !o.senyap) toast.add({ title: pesan, color: 'error' })
     }
-    // 400, 404, 422: ditampilkan oleh pemanggil (di dekat field atau banner formulir).
+    // 400, 404, 422, dan 403-nonaktif: ditampilkan oleh pemanggil.
     return err
   }
 
-  return { provide: { api, unduh } }
+  return { provide: { api, unduh, ambilBlob } }
 })

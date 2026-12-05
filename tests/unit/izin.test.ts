@@ -54,6 +54,7 @@ describe('KF-01 & KF-15: normalisasi sesi sesuai kontrak docs/fe.md', () => {
         email: 'ketua@contoh.ac.id',
         nama: 'Ketua UKM',
         peran: 'Admin/Pengurus',
+        status_keanggotaan: null,
         hak_akses: ['DASHBOARD', 'ANGGOTA_KELOLA']
       }
     })
@@ -63,22 +64,24 @@ describe('KF-01 & KF-15: normalisasi sesi sesuai kontrak docs/fe.md', () => {
         id_pengguna: '0136369d-f625-5ac7-854d-f28a94c51412',
         email: 'ketua@contoh.ac.id',
         nama: 'Ketua UKM',
-        peran: 'Admin/Pengurus'
+        peran: 'Admin/Pengurus',
+        status_keanggotaan: null
       },
       hakAkses: ['DASHBOARD', 'ANGGOTA_KELOLA']
     })
   })
 
-  it('membaca respons GET /auth/me langsung dari objek data pengguna', () => {
+  it('membaca respons GET /auth/me beserta status_keanggotaan Anggota', () => {
     const s = normalisasiSesi({
-      id_pengguna: '0136369d-f625-5ac7-854d-f28a94c51412',
-      email: 'ketua@contoh.ac.id',
-      nama: 'Ketua UKM',
-      peran: 'Admin/Pengurus',
-      hak_akses: ['DASHBOARD', 'ROLE_KELOLA']
+      id_pengguna: '090a3692-cccd-557d-a83e-7fe3bca11cc9',
+      email: 'siti@contoh.ac.id',
+      nama: 'Siti',
+      peran: 'Anggota',
+      status_keanggotaan: 'NONAKTIF',
+      hak_akses: ['ANGGOTA_PROFIL', 'DASHBOARD']
     })
     expect(s.token).toBeNull()
-    expect(s.pengguna.id_pengguna).toBe('0136369d-f625-5ac7-854d-f28a94c51412')
-    expect(s.hakAkses).toEqual(['DASHBOARD', 'ROLE_KELOLA'])
+    expect(s.pengguna.status_keanggotaan).toBe('NONAKTIF')
+    expect(s.hakAkses).toEqual(['ANGGOTA_PROFIL', 'DASHBOARD'])
   })
 })

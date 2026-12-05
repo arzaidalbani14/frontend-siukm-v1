@@ -351,3 +351,243 @@ export type DashboardRespons = DashboardAdmin | DashboardBendahara | DashboardAn
 export interface PesanRespons {
   pesan: string
 }
+
+// --- 2b. Profil Sendiri (KF-03.3) ---
+
+export interface ProfilSaya {
+  id_anggota: string
+  id_pengguna: string
+  nomor_anggota: string | null
+  nama: string
+  email: string
+  no_kontak: string | null
+  alamat: string | null
+  tanggal_bergabung: string | null
+  status_keanggotaan: StatusKeanggotaan
+  tanggal_daftar: string
+}
+
+export interface UbahProfilBody {
+  nama?: string
+  no_kontak?: string | null
+  alamat?: string | null
+}
+
+// --- 7. Iuran, Tagihan, Transaksi, dan Iuran Pribadi (KF-08 s.d. KF-12) ---
+
+export type JenisIuran = 'BULANAN' | 'TAHUNAN' | 'INSIDENTAL'
+export type StatusPembayaran = 'BELUM_BAYAR' | 'SEBAGIAN' | 'LUNAS' | 'MENUNGGAK'
+
+export interface KategoriIuran {
+  id_kategori: string
+  nama_kategori: string
+  jenis_iuran: JenisIuran
+  nominal: string
+  deskripsi: string | null
+  status_aktif: boolean
+}
+
+export interface KategoriIuranQuery {
+  aktif?: boolean
+  jenis?: JenisIuran
+  page?: number
+  limit?: number
+}
+
+export interface BuatKategoriBody {
+  nama_kategori: string
+  jenis_iuran?: JenisIuran
+  nominal: string
+  deskripsi?: string
+}
+
+export interface UbahKategoriBody {
+  nama_kategori?: string
+  jenis_iuran?: JenisIuran
+  nominal?: string
+  deskripsi?: string | null
+  status_aktif?: boolean
+}
+
+export interface PeriodeIuran {
+  id_periode: string
+  nama_periode: string
+  tanggal_mulai: string
+  tanggal_jatuh_tempo: string
+}
+
+export interface PeriodeIuranQuery {
+  tahun?: number
+  page?: number
+  limit?: number
+}
+
+export interface BuatPeriodeBody {
+  nama_periode: string
+  tanggal_mulai: string
+  tanggal_jatuh_tempo: string
+}
+
+export interface UbahPeriodeBody {
+  nama_periode?: string
+  tanggal_mulai?: string
+  tanggal_jatuh_tempo?: string
+}
+
+export interface GenerateTagihanBody {
+  id_periode: string
+  id_kategori: string
+}
+
+export interface GenerateTagihanRespons {
+  id_periode: string
+  id_kategori: string
+  jumlah_tagihan_per_anggota: string
+  tagihan_dibuat: number
+  tagihan_dilewati: number
+}
+
+export interface TagihanItem {
+  id_tagihan: string
+  id_anggota: string
+  nama: string
+  nama_kategori: string
+  nama_periode: string
+  tanggal_jatuh_tempo: string
+  jumlah_tagihan: string
+  total_dibayar: string
+  sisa_tagihan: string
+  status_pembayaran: StatusPembayaran
+}
+
+export interface TagihanStatusQuery {
+  id_periode?: string
+  id_kategori?: string
+  status?: StatusPembayaran
+  q?: string
+  page?: number
+  limit?: number
+}
+
+export interface TagihanRingkasanMeta {
+  page: number
+  limit: number
+  total: number
+  total_halaman?: number
+  ringkasan: {
+    total_tagihan: string
+    total_dibayar: string
+    total_sisa: string
+  }
+}
+
+export interface TransaksiItem {
+  id_transaksi: string
+  id_tagihan: string
+  nama_anggota?: string
+  nama_kategori?: string
+  nama_periode?: string
+  tanggal_bayar: string
+  jumlah_bayar: string
+  metode_bayar: string | null
+  ada_bukti: boolean
+  dicatat_oleh: PenggunaRingkas
+}
+
+export interface CatatTransaksiRespons {
+  transaksi: TransaksiItem
+  tagihan: {
+    id_tagihan: string
+    jumlah_tagihan: string
+    total_dibayar: string
+    sisa_tagihan: string
+    status_pembayaran: StatusPembayaran
+  }
+}
+
+export interface TransaksiListQuery {
+  id_tagihan?: string
+  id_anggota?: string
+  dari?: string
+  sampai?: string
+  page?: number
+  limit?: number
+}
+
+export interface PembayaranPribadiItem {
+  id_transaksi: string
+  tanggal_bayar: string
+  jumlah_bayar: string
+  metode_bayar: string | null
+  ada_bukti: boolean
+}
+
+export interface TagihanSayaItem {
+  id_tagihan: string
+  nama_kategori: string
+  nama_periode: string
+  tanggal_jatuh_tempo: string
+  jumlah_tagihan: string
+  total_dibayar: string
+  sisa_tagihan: string
+  status_pembayaran: StatusPembayaran
+  pembayaran: PembayaranPribadiItem[]
+}
+
+export interface IuranSayaRespons {
+  ringkasan: {
+    total_tagihan: string
+    total_dibayar: string
+    total_sisa: string
+    jumlah_belum_lunas: number
+    jumlah_menunggak: number
+  }
+  tagihan: TagihanSayaItem[]
+}
+
+export interface IuranSayaQuery {
+  status?: StatusPembayaran
+  tahun?: number
+  page?: number
+  limit?: number
+}
+
+// --- 8b. Laporan Arus Kas dan Ekspor Keuangan (KF-11.1, KF-14.1) ---
+
+export type JenisLaporan = 'bulanan' | 'tahunan'
+
+export interface LaporanArusKasQuery {
+  jenis?: JenisLaporan
+  tahun?: number
+  bulan?: number
+}
+
+export interface LaporanRincianBulanan {
+  tahun: number
+  bulan: number
+  nama_bulan: string
+  total_pemasukan: string
+  jumlah_transaksi: number
+}
+
+export interface LaporanRincianTahunan {
+  tahun: number
+  total_pemasukan: string
+  jumlah_transaksi: number
+}
+
+export type LaporanArusKasRespons = {
+  jenis: 'bulanan'
+  filter: { tahun: number, bulan?: number | null }
+  ringkasan: { total_pemasukan: string, jumlah_transaksi: number }
+  rincian: LaporanRincianBulanan[]
+} | {
+  jenis: 'tahunan'
+  filter: { tahun: null }
+  ringkasan: { total_pemasukan: string, jumlah_transaksi: number }
+  rincian: LaporanRincianTahunan[]
+}
+
+export interface EksporKeuanganQuery extends LaporanArusKasQuery {
+  format: FormatEkspor
+}

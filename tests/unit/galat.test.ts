@@ -1,5 +1,12 @@
 import { describe, expect, it } from 'vitest'
-import { ApiError, isApiError, keGalatForm, pesanUntukPengguna, petakanGalat } from '../../app/utils/galat'
+import {
+  apakahKeanggotaanNonaktif,
+  ApiError,
+  isApiError,
+  keGalatForm,
+  pesanUntukPengguna,
+  petakanGalat
+} from '../../app/utils/galat'
 
 describe('pemeta galat[] ke field', () => {
   it('KF-02.2: memetakan galat per field', () => {
@@ -37,5 +44,10 @@ describe('pesan galat pengguna', () => {
     expect(isApiError(e)).toBe(true)
     expect(e.galat.jumlah_bayar).toBe('Terlalu besar')
     expect(isApiError(new Error('x'))).toBe(false)
+  })
+  it('KF-03 & KF-13: membedakan 403 keanggotaan tidak aktif dengan 403 akses ditolak umum', () => {
+    expect(apakahKeanggotaanNonaktif(new ApiError(403, 'Keanggotaan Anda tidak aktif. Silakan hubungi pengurus.'))).toBe(true)
+    expect(apakahKeanggotaanNonaktif(new ApiError(403, 'Anda tidak memiliki hak akses untuk tindakan ini.'))).toBe(false)
+    expect(apakahKeanggotaanNonaktif(new ApiError(401, 'Keanggotaan Anda tidak aktif.'))).toBe(false)
   })
 })

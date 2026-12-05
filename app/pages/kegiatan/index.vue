@@ -2,7 +2,9 @@
   <div class="space-y-6">
     <HeaderHalaman
       judul="Daftar Kegiatan"
-      deskripsi="Kelola jadwal kegiatan komunitas, sesi presensi, dan pembaruan status pelaksanaan"
+      :deskripsi="punya('KEGIATAN_KELOLA')
+        ? 'Kelola jadwal kegiatan komunitas, sesi presensi, dan pembaruan status pelaksanaan'
+        : 'Jadwal kegiatan komunitas dan presensi kehadiran mandiri'"
     >
       <template #aksi>
         <PermissionGate :permissions="['KEGIATAN_KELOLA']">
@@ -10,6 +12,12 @@
         </PermissionGate>
       </template>
     </HeaderHalaman>
+
+    <KeanggotaanNonaktif
+      v-if="auth.pengguna?.status_keanggotaan === 'NONAKTIF'"
+      ringkas
+      pesan="Keanggotaan Anda sedang tidak aktif. Anda tetap dapat melihat daftar kegiatan, namun check-in kehadiran tidak dapat dilakukan."
+    />
 
     <UAlert
       v-if="galatAksi"
@@ -105,7 +113,14 @@
           <div class="flex flex-wrap items-center gap-1.5">
             <StatusBadge :status="baris.status_kegiatan as string" />
             <UBadge
-              v-if="baris.sesi_presensi_dibuka"
+              v-if="baris.sudah_presensi === true || sudahCheckinIds.has(baris.id_kegiatan as string)"
+              color="success"
+              variant="subtle"
+              size="xs"
+              label="Sudah Presensi"
+            />
+            <UBadge
+              v-else-if="baris.sesi_presensi_dibuka"
               color="success"
               variant="outline"
               size="xs"
@@ -122,6 +137,18 @@
 
         <template #aksi="{ baris }">
           <div class="flex flex-wrap items-center justify-end gap-1">
+            <PermissionGate :permissions="['PRESENSI_MANDIRI']">
+              <UButton
+                v-if="baris.sesi_presensi_dibuka && !baris.sudah_presensi && !sudahCheckinIds.has(baris.id_kegiatan as string)"
+                color="primary"
+                size="xs"
+                icon="i-lucide-check"
+                label="Check-in"
+                :loading="checkinId === baris.id_kegiatan"
+                :disabled="checkinId !== null || auth.pengguna?.status_keanggotaan === 'NONAKTIF'"
+                @click="checkinCepat(baris.id_kegiatan as string)"
+              />
+            </PermissionGate>
             <UButton
               :to="urlKegiatan(baris.nama_kegiatan as string)"
               color="neutral"
@@ -172,15 +199,18 @@
 <script setup lang="ts">
 import { refDebounced } from '@vueuse/core'
 import { kegiatanApi } from '~/api/kegiatan'
+import { presensiApi } from '~/api/presensi'
+import KeanggotaanNonaktif from '~/components/KeanggotaanNonaktif.vue'
 import { useIngatKegiatan } from '~/composables/useKegiatanDariNama'
 import { urlKegiatan } from '~/utils/kegiatan'
 import type { KolomTabel } from '~/components/DataTable.vue'
 import type { KegiatanItem, StatusKegiatan } from '#shared/types/entitas'
 
-// KF-04.1, KF-04.2, KF-04.3: Daftar, filter, dan pengelolaan kegiatan.
+// KF-04.1, KF-04.2, KF-04.3, KF-06.1: Daftar kegiatan (Admin & Anggota) beserta check-in cepat.
 definePageMeta({ permissions: ['KEGIATAN_LIHAT', 'KEGIATAN_KELOLA'] })
 useHead({ title: 'Daftar Kegiatan' })
 
+const auth = useAuthStore()
 const { tanggalWaktu } = useFormat()
 const { punya } = usePermission()
 const ingatKegiatan = useIngatKegiatan()
@@ -250,7 +280,33 @@ const { data: hasil, pending, error, refresh } = await useApi(
 const daftarBaris = computed(() => (hasil.value?.data ?? []) as unknown as Record<string, unknown>[])
 
 const menghapusId = ref<string | null>(null)
+const checkinId = ref<string | null>(null)
+const sudahCheckinIds = ref(new Set<string>())
 const galatAksi = ref('')
+
+async function checkinCepat(idKegiatan: string) {
+  checkinId.value = idKegiatan
+  galatAksi.value = ''
+  try {
+    await presensiApi.checkin(idKegiatan)
+    const baru = new Set(sudahCheckinIds.value)
+    baru.add(idKegiatan)
+    sudahCheckinIds.value = baru
+    toast.add({ title: 'Check-in kehadiran berhasil dicatat.', color: 'success' })
+    await refresh()
+  } catch (e) {
+    if (isApiError(e) && e.status === 409) {
+      const baru = new Set(sudahCheckinIds.value)
+      baru.add(idKegiatan)
+      sudahCheckinIds.value = baru
+      await refresh()
+    } else {
+      galatAksi.value = isApiError(e) ? e.message : 'Gagal melakukan check-in kehadiran.'
+    }
+  } finally {
+    checkinId.value = null
+  }
+}
 
 async function konfirmasiHapus(kegiatan: KegiatanItem) {
   const setuju = await konfirmasi({
