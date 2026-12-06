@@ -182,15 +182,34 @@
 
       <template #footer>
         <div class="flex w-full justify-end gap-2">
-          <UButton color="neutral" variant="outline" label="Tutup" @click="modalTerbuka = false" />
-          <UButton
-            v-if="detailPeran"
-            icon="i-lucide-check"
-            label="Simpan Peran"
-            :disabled="!idPeranDipilih || idPeranDipilih === detailPeran.peran.id_peran"
-            :loading="menyimpanPeran"
-            @click="simpanPeran"
-          />
+          <template v-if="menungguKonfirmasi && detailPeran">
+            <p class="mr-auto self-center text-sm text-muted">
+              Ubah peran menjadi <strong>{{ namaPeranDipilih }}</strong>?
+            </p>
+            <UButton
+              color="neutral"
+              variant="outline"
+              label="Batal"
+              :disabled="menyimpanPeran"
+              @click="menungguKonfirmasi = false"
+            />
+            <UButton
+              icon="i-lucide-check"
+              label="Ya, Ubah Peran"
+              :loading="menyimpanPeran"
+              @click="simpanPeran"
+            />
+          </template>
+          <template v-else>
+            <UButton color="neutral" variant="outline" label="Tutup" @click="modalTerbuka = false" />
+            <UButton
+              v-if="detailPeran"
+              icon="i-lucide-check"
+              label="Simpan Peran"
+              :disabled="!idPeranDipilih || idPeranDipilih === detailPeran.peran.id_peran"
+              @click="menungguKonfirmasi = true"
+            />
+          </template>
         </div>
       </template>
     </UModal>
@@ -208,7 +227,6 @@ definePageMeta({ permissions: ['ROLE_KELOLA'] })
 useHead({ title: 'Peran & Hak Akses' })
 
 const auth = useAuthStore()
-const { konfirmasi } = useConfirm()
 const toast = useToast()
 
 const qInput = ref('')
@@ -288,6 +306,17 @@ const menyimpanPeran = ref(false)
 const galatDetail = ref('')
 const detailPeran = ref<PenggunaPeranDetail | null>(null)
 const idPeranDipilih = ref('')
+// Konfirmasi di dalam modal yang sama (bukan modal bertumpuk) agar overlay tidak menyangkut.
+const menungguKonfirmasi = ref(false)
+const namaPeranDipilih = computed(() =>
+  detailPeran.value?.peran_tersedia.find(p => p.id_peran === idPeranDipilih.value)?.nama_peran ?? 'peran baru'
+)
+watch(modalTerbuka, (buka) => {
+  if (!buka) menungguKonfirmasi.value = false
+})
+watch(idPeranDipilih, () => {
+  menungguKonfirmasi.value = false
+})
 
 const deskripsiPeran: Record<string, string> = {
   'Admin/Pengurus': 'Akses penuh administrasi anggota, kegiatan, pengumuman, presensi, dan pengaturan peran.',
@@ -322,14 +351,6 @@ async function bukaModalPeran(idPengguna: string) {
 
 async function simpanPeran() {
   if (!detailPeran.value || !idPeranDipilih.value) return
-  const targetNama = detailPeran.value.peran_tersedia.find(p => p.id_peran === idPeranDipilih.value)?.nama_peran ?? 'peran baru'
-
-  const setuju = await konfirmasi({
-    judul: 'Ubah Peran Pengguna?',
-    pesan: `Ubah peran "${detailPeran.value.nama}" dari "${detailPeran.value.peran.nama_peran}" menjadi "${targetNama}"?`,
-    labelYa: 'Ya, Ubah Peran'
-  })
-  if (!setuju) return
 
   menyimpanPeran.value = true
   galatDetail.value = ''
@@ -343,6 +364,7 @@ async function simpanPeran() {
     await refresh()
   } catch (e) {
     galatDetail.value = isApiError(e) ? e.message : 'Gagal menyimpan perubahan peran.'
+    menungguKonfirmasi.value = false
   } finally {
     menyimpanPeran.value = false
   }
