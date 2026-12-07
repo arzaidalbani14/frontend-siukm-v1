@@ -32,26 +32,26 @@
 
     <template v-else>
       <!-- Desktop: tabel -->
-      <div class="hidden md:block overflow-x-auto rounded-md border border-default">
+      <div class="hidden md:block overflow-x-auto rounded-lg border border-default bg-white">
         <table class="w-full text-sm">
-          <thead class="bg-elevated text-left text-muted">
+          <thead class="border-b border-samudra-100 bg-samudra-50/75 text-left text-xs uppercase tracking-wider text-samudra-700">
             <tr>
-              <th v-for="k in kolom" :key="k.key" class="px-3 py-2 font-medium" :class="k.class">
+              <th v-for="k in kolom" :key="k.key" class="px-3.5 py-2.5 font-semibold" :class="k.class">
                 {{ k.label }}
               </th>
-              <th v-if="$slots.aksi" class="px-3 py-2 font-medium text-right">
+              <th v-if="$slots.aksi" class="px-3.5 py-2.5 font-semibold text-right">
                 Aksi
               </th>
             </tr>
           </thead>
           <tbody class="divide-y divide-default">
-            <tr v-for="(b, i) in baris" :key="kunciBaris(b, i)">
-              <td v-for="k in kolom" :key="k.key" class="px-3 py-2" :class="k.class">
+            <tr v-for="(b, i) in baris" :key="kunciBaris(b, i)" class="transition-colors hover:bg-langit-50/50">
+              <td v-for="k in kolom" :key="k.key" class="px-3.5 py-2.5" :class="k.class">
                 <slot :name="`sel-${k.key}`" :baris="b">
                   {{ b[k.key] ?? '-' }}
                 </slot>
               </td>
-              <td v-if="$slots.aksi" class="px-3 py-2 text-right">
+              <td v-if="$slots.aksi" class="px-3.5 py-2.5 text-right">
                 <slot name="aksi" :baris="b" />
               </td>
             </tr>
@@ -60,8 +60,8 @@
       </div>
 
       <!-- HP: kartu -->
-      <ul class="md:hidden space-y-2">
-        <li v-for="(b, i) in baris" :key="kunciBaris(b, i)" class="rounded-md border border-default p-3 space-y-1.5">
+      <ul class="md:hidden space-y-2.5">
+        <li v-for="(b, i) in baris" :key="kunciBaris(b, i)" class="rounded-lg border border-default bg-white p-3.5 space-y-1.5 shadow-2xs">
           <div v-for="k in kolom" :key="k.key" class="flex justify-between gap-3 text-sm">
             <span class="text-muted shrink-0">{{ k.label }}</span>
             <span class="text-right text-default break-words min-w-0">

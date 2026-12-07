@@ -21,7 +21,7 @@
       <div v-else-if="objekUrl" class="space-y-3">
         <div
           v-if="apakahGambar"
-          class="flex max-h-[70vh] items-center justify-center overflow-auto rounded-lg border border-default bg-slate-50 p-2"
+          class="flex max-h-[70vh] items-center justify-center overflow-auto rounded-lg border border-default bg-latar p-2"
         >
           <img
             :src="objekUrl"

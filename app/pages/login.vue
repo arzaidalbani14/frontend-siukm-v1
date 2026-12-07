@@ -1,18 +1,21 @@
 <template>
   <UCard
-    class="overflow-hidden border-t-4 border-t-blue-600 bg-white shadow-xl shadow-slate-900/5 ring-1 ring-slate-200"
+    class="overflow-hidden border-t-4 border-t-samudra-500 bg-white shadow-xl shadow-samudra-950/5 ring-1 ring-gray-200/90"
     :ui="{
-      header: 'border-b border-slate-100',
-      footer: 'bg-slate-50/60 border-t border-slate-100'
+      header: 'border-b border-gray-100',
+      footer: 'bg-latar-lembut/80 border-t border-gray-100'
     }"
   >
     <template #header>
       <div class="flex items-start gap-3.5">
+        <span class="flex size-11 shrink-0 items-center justify-center rounded-xl bg-emas-200 text-samudra-600 shadow-2xs ring-1 ring-emas-400/80">
+          <UIcon name="i-lucide-log-in" class="size-5" />
+        </span>
         <div>
-          <h2 class="text-xl font-bold tracking-tight text-slate-900">
+          <h2 class="text-xl font-bold tracking-tight text-highlighted">
             Masuk ke Akun Anda
           </h2>
-          <p class="mt-0.5 text-sm text-slate-500">
+          <p class="mt-0.5 text-sm text-muted">
             Gunakan email dan kata sandi yang terdaftar.
           </p>
         </div>
