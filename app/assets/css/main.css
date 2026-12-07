@@ -4,3 +4,13 @@
 @theme {
   --font-sans: 'Public Sans', ui-sans-serif, system-ui, sans-serif;
 }
+
+@layer base {
+  :root,
+  html,
+  body {
+    color-scheme: light;
+    background-color: var(--color-slate-50);
+    color: var(--ui-text);
+  }
+}

@@ -28,6 +28,16 @@ export const useAuthStore = defineStore('auth', () => {
     token.value = nilai
   }
 
+  function perbaruiNama(namaBaru: string) {
+    if (!pengguna.value) return
+    pengguna.value = { ...pengguna.value, nama: namaBaru }
+  }
+
+  function tandaiKeanggotaanNonaktif() {
+    if (!pengguna.value) return
+    pengguna.value = { ...pengguna.value, status_keanggotaan: 'NONAKTIF' }
+  }
+
   async function login(body: LoginRequest) {
     const { data } = await authApi.login(body)
     terapkanSesi(normalisasiSesi(data))
@@ -59,5 +69,18 @@ export const useAuthStore = defineStore('auth', () => {
     }
   }
 
-  return { token, pengguna, hakAkses, sesiDimuat, sudahLogin, setToken, login, muatSesi, bersihkanSesi, logout }
+  return {
+    token,
+    pengguna,
+    hakAkses,
+    sesiDimuat,
+    sudahLogin,
+    setToken,
+    perbaruiNama,
+    tandaiKeanggotaanNonaktif,
+    login,
+    muatSesi,
+    bersihkanSesi,
+    logout
+  }
 })

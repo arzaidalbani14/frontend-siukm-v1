@@ -62,3 +62,14 @@ export class ApiError extends Error {
 export function isApiError(e: unknown): e is ApiError {
   return e instanceof ApiError
 }
+
+/**
+ * Mengenali respons 403 khusus karena keanggotaan Anggota berstatus `NONAKTIF`
+ * (mis. "Keanggotaan Anda tidak aktif. Silakan hubungi pengurus.", docs/fe.md 13.1),
+ * agar tidak dialihkan ke halaman /akses-ditolak umum melainkan ditampilkan state khusus.
+ */
+export function apakahKeanggotaanNonaktif(e: unknown): e is ApiError {
+  if (!isApiError(e) || e.status !== 403) return false
+  const teks = e.message.toLowerCase()
+  return teks.includes('keanggotaan') && teks.includes('tidak aktif')
+}
