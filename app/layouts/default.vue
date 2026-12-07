@@ -1,5 +1,5 @@
 <template>
-  <div class="min-h-dvh bg-slate-50">
+  <div class="min-h-dvh bg-latar">
     <AppSidebar v-model:terbuka="menuTerbuka" />
 
     <div class="flex min-h-dvh flex-col lg:pl-64">

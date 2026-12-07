@@ -141,7 +141,7 @@
 
           <template v-else>
             <!-- Ringkasan Tagihan yang Dipilih -->
-            <div class="mb-4 rounded-lg border border-default bg-slate-50 p-3.5 space-y-2 text-sm">
+            <div class="mb-4 rounded-lg border border-samudra-200/80 bg-samudra-50/60 p-3.5 space-y-2 text-sm">
               <div class="flex items-start justify-between gap-2">
                 <div>
                   <p class="font-bold text-highlighted">

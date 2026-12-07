@@ -1,8 +1,51 @@
 @import "tailwindcss";
 @import "@nuxt/ui";
 
-@theme {
+@theme static {
   --font-sans: 'Public Sans', ui-sans-serif, system-ui, sans-serif;
+
+  /* Kanvas latar belakang halaman abu-abu bersih agar kartu putih menonjol rapi */
+  --color-latar: #ECEFF3;
+  --color-latar-lembut: #F4F6F9;
+
+  /* Palet Utama - Samudra (#1D5D9B sebagai 500 / --ui-primary, berpadu #75C2F6 di 300) */
+  --color-samudra-50: #F0F7FD;
+  --color-samudra-100: #DCEBFA;
+  --color-samudra-200: #B8D9F8;
+  --color-samudra-300: #75C2F6;
+  --color-samudra-400: #4195D1;
+  --color-samudra-500: #1D5D9B;
+  --color-samudra-600: #184E84;
+  --color-samudra-700: #143F6C;
+  --color-samudra-800: #103256;
+  --color-samudra-900: #0C2642;
+  --color-samudra-950: #07182B;
+
+  /* Palet Sekunder & Info - Langit (#75C2F6 sebagai 400, 500 terbaca jelas di atas putih) */
+  --color-langit-50: #F2FAFE;
+  --color-langit-100: #E2F3FD;
+  --color-langit-200: #C2E6FB;
+  --color-langit-300: #9AD5F8;
+  --color-langit-400: #75C2F6;
+  --color-langit-500: #217DBB;
+  --color-langit-600: #1D5D9B;
+  --color-langit-700: #174B7D;
+  --color-langit-800: #133D66;
+  --color-langit-900: #0F3050;
+  --color-langit-950: #091E34;
+
+  /* Palet Aksen Hangat & Peringatan - Emas (#FBEEAC di 200, #F4D160 di 400, teks kontras di 500-700) */
+  --color-emas-50: #FFFDF2;
+  --color-emas-100: #FDF7D6;
+  --color-emas-200: #FBEEAC;
+  --color-emas-300: #F8E086;
+  --color-emas-400: #F4D160;
+  --color-emas-500: #A36E0B;
+  --color-emas-600: #875908;
+  --color-emas-700: #6D4707;
+  --color-emas-800: #553706;
+  --color-emas-900: #3E2805;
+  --color-emas-950: #261802;
 }
 
 @layer base {
@@ -10,7 +53,7 @@
   html,
   body {
     color-scheme: light;
-    background-color: var(--color-slate-50);
+    background-color: var(--color-latar);
     color: var(--ui-text);
   }
 }

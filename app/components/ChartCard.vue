@@ -101,8 +101,10 @@ const dataBar = computed<ChartData<'bar'>>(() => ({
     {
       label: props.labelDataset,
       data: props.nilai,
-      backgroundColor: 'rgba(37, 99, 235, 0.85)',
-      hoverBackgroundColor: 'rgba(29, 78, 216, 0.95)',
+      backgroundColor: 'rgba(29, 93, 155, 0.88)',
+      hoverBackgroundColor: '#75C2F6',
+      borderColor: '#1D5D9B',
+      borderWidth: 1,
       borderRadius: 6,
       maxBarThickness: 44
     }
@@ -115,10 +117,15 @@ const dataLine = computed<ChartData<'line'>>(() => ({
     {
       label: props.labelDataset,
       data: props.nilai,
-      borderColor: '#2563eb',
-      backgroundColor: 'rgba(37, 99, 235, 0.12)',
-      pointBackgroundColor: '#2563eb',
-      pointRadius: 4,
+      borderColor: '#1D5D9B',
+      backgroundColor: 'rgba(117, 194, 246, 0.22)',
+      pointBackgroundColor: '#F4D160',
+      pointBorderColor: '#1D5D9B',
+      pointBorderWidth: 2,
+      pointHoverBackgroundColor: '#FBEEAC',
+      pointHoverBorderColor: '#1D5D9B',
+      pointRadius: 4.5,
+      pointHoverRadius: 6,
       tension: 0.3,
       fill: true
     }
@@ -140,13 +147,13 @@ const opsiDasar = computed(() => ({
   scales: {
     x: {
       grid: { display: false },
-      ticks: { color: '#64748b', font: { size: 11 } }
+      ticks: { color: '#4B5563', font: { size: 11 } }
     },
     y: {
       beginAtZero: true,
-      grid: { color: '#e2e8f0' },
+      grid: { color: '#E5E7EB' },
       ticks: {
-        color: '#64748b',
+        color: '#4B5563',
         font: { size: 11 },
         callback: (val: string | number) => formatNilaiSumbu(Number(val))
       }

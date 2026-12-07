@@ -1,19 +1,25 @@
 <template>
   <UApp :locale="id">
-    <div class="min-h-dvh flex items-center justify-center p-6 bg-default">
-      <div class="max-w-md text-center space-y-4">
-        <UIcon :name="ikon" class="size-12 text-muted mx-auto" />
-        <p class="text-sm font-semibold text-primary">
-          {{ error.statusCode }}
-        </p>
-        <h1 class="text-2xl font-bold text-highlighted">
-          {{ judul }}
-        </h1>
-        <p class="text-muted">
-          {{ pesan }}
-        </p>
-        <UButton label="Kembali ke beranda" icon="i-lucide-house" @click="clearError({ redirect: '/' })" />
-      </div>
+    <div class="min-h-dvh flex items-center justify-center p-6 bg-latar">
+      <UCard class="w-full max-w-md border-t-4 border-t-samudra-500 text-center">
+        <div class="space-y-4 py-4">
+          <span class="mx-auto flex size-14 items-center justify-center rounded-2xl bg-emas-200/80 text-samudra-600 ring-1 ring-emas-400/75">
+            <UIcon :name="ikon" class="size-7" />
+          </span>
+          <p class="inline-block rounded-full bg-langit-100 px-3 py-0.5 text-xs font-bold text-samudra-600 ring-1 ring-langit-400/50">
+            Kode {{ error.statusCode }}
+          </p>
+          <h1 class="text-2xl font-bold text-highlighted">
+            {{ judul }}
+          </h1>
+          <p class="text-sm text-muted">
+            {{ pesan }}
+          </p>
+          <div class="pt-1">
+            <UButton label="Kembali ke beranda" icon="i-lucide-house" @click="clearError({ redirect: '/' })" />
+          </div>
+        </div>
+      </UCard>
     </div>
   </UApp>
 </template>

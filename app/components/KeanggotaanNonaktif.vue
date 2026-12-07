@@ -8,9 +8,9 @@
     :description="pesan || 'Keanggotaan Anda sedang berstatus tidak aktif. Silakan hubungi pengurus UKM untuk pengaktifan kembali.'"
   />
 
-  <UCard v-else>
+  <UCard v-else class="border-t-3 border-t-emas-400">
     <div class="py-8 text-center space-y-4">
-      <span class="mx-auto flex size-14 items-center justify-center rounded-2xl bg-warning/10 text-warning">
+      <span class="mx-auto flex size-14 items-center justify-center rounded-2xl bg-emas-200/80 text-emas-700 ring-1 ring-emas-400/75">
         <UIcon name="i-lucide-user-x" class="size-7" />
       </span>
       <div class="mx-auto max-w-md space-y-1.5">

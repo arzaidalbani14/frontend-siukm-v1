@@ -1,5 +1,5 @@
 <template>
-  <UCard class="h-full">
+  <UCard class="h-full border-t-3" :class="kelasAksenKartu">
     <div v-if="memuat" class="space-y-2.5" aria-busy="true">
       <USkeleton class="h-4 w-28" />
       <USkeleton class="h-8 w-20" />
@@ -7,7 +7,7 @@
     </div>
     <div v-else class="flex items-start justify-between gap-3">
       <div class="min-w-0 space-y-1">
-        <p class="text-xs font-medium uppercase tracking-wide text-muted">
+        <p class="text-xs font-semibold uppercase tracking-wide text-muted">
           {{ label }}
         </p>
         <p class="text-2xl font-bold tracking-tight text-highlighted">
@@ -43,14 +43,25 @@ const props = withDefaults(defineProps<{
   memuat: false
 })
 
+const kelasAksenKartu = computed(() => {
+  switch (props.warna) {
+    case 'success': return 'border-t-success'
+    case 'warning': return 'border-t-emas-400'
+    case 'error': return 'border-t-error'
+    case 'info': return 'border-t-langit-400'
+    case 'neutral': return 'border-t-gray-300'
+    default: return 'border-t-samudra-500'
+  }
+})
+
 const kelasWarna = computed(() => {
   switch (props.warna) {
-    case 'success': return 'bg-success/10 text-success'
-    case 'warning': return 'bg-warning/10 text-warning'
-    case 'error': return 'bg-error/10 text-error'
-    case 'info': return 'bg-info/10 text-info'
-    case 'neutral': return 'bg-elevated text-muted'
-    default: return 'bg-primary/10 text-primary'
+    case 'success': return 'bg-success/10 text-success ring-1 ring-success/20'
+    case 'warning': return 'bg-emas-200/80 text-emas-700 ring-1 ring-emas-400/75'
+    case 'error': return 'bg-error/10 text-error ring-1 ring-error/20'
+    case 'info': return 'bg-langit-100 text-samudra-500 ring-1 ring-langit-400/55'
+    case 'neutral': return 'bg-elevated text-muted ring-1 ring-default'
+    default: return 'bg-samudra-50 text-samudra-500 ring-1 ring-samudra-200'
   }
 })
 </script>

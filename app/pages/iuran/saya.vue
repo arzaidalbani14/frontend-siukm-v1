@@ -133,7 +133,7 @@
               </div>
 
               <!-- Ringkasan Nominal per Tagihan -->
-              <dl class="grid grid-cols-1 gap-3 rounded-md bg-slate-50 p-3 text-sm sm:grid-cols-3">
+              <dl class="grid grid-cols-1 gap-3 rounded-lg bg-latar-lembut p-3 text-sm ring-1 ring-inset ring-gray-200/80 sm:grid-cols-3">
                 <div>
                   <dt class="text-xs text-muted">
                     Jumlah Tagihan

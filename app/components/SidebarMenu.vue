@@ -4,7 +4,7 @@
       <template v-if="g.judul">
         <button
           type="button"
-          class="mt-3 flex w-full items-center justify-between px-3 py-1 text-xs font-medium uppercase tracking-wide text-muted hover:text-default"
+          class="mt-3 flex w-full items-center justify-between px-3 py-1 text-xs font-semibold uppercase tracking-wider text-emas-200/90 hover:text-white transition-colors"
           :aria-expanded="!tertutup.has(g.judul)"
           @click="alih(g.judul)"
         >
@@ -23,7 +23,7 @@
         <SidebarTautan v-for="m in g.item" :key="m.to" :item="m" @pilih="emit('pilih')" />
       </template>
     </template>
-    <p v-if="grup.length === 0" class="px-3 py-2 text-sm text-muted">
+    <p v-if="grup.length === 0" class="px-3 py-2 text-sm text-langit-100/80">
       Belum ada menu yang tersedia.
     </p>
   </nav>
