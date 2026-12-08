@@ -13,8 +13,7 @@
     />
 
     <!-- TODO: panel notifikasi menunggu tabel notifikasi back-end (hanya toast untuk sekarang) -->
-    <div class="flex min-w-0 items-center gap-2">
-      <span aria-hidden="true" class="hidden size-2 shrink-0 rounded-full bg-langit-400 ring-2 ring-samudra-100 sm:inline-block" />
+    <div class="flex min-w-0 items-center">
       <p class="truncate text-sm font-semibold text-samudra-700">
         {{ judul }}
       </p>
