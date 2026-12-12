@@ -2,7 +2,7 @@
 @import "@nuxt/ui";
 
 @theme static {
-  --font-sans: 'Public Sans', ui-sans-serif, system-ui, sans-serif;
+  --font-sans: 'Xmind', ui-sans-serif, system-ui, sans-serif;
 
   /* Kanvas latar belakang halaman abu-abu bersih agar kartu putih menonjol rapi */
   --color-latar: #ECEFF3;
@@ -52,6 +52,7 @@
   :root,
   html,
   body {
+    font-family: var(--font-sans);
     color-scheme: light;
     background-color: var(--color-latar);
     color: var(--ui-text);

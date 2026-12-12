@@ -8,6 +8,15 @@ export default defineNuxtConfig({
   ui: {
     colorMode: false
   },
+  fonts: {
+    families: [
+      {
+        name: 'Xmind',
+        provider: 'google',
+        weights: [400, 500, 600, 700, 800]
+      }
+    ]
+  },
   css: ['~/assets/css/main.css'],
   runtimeConfig: {
     public: {
