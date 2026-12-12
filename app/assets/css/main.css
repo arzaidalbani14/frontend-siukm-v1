@@ -49,6 +49,12 @@
 }
 
 @layer base {
+  @media (prefers-reduced-motion: no-preference) {
+    html {
+      scroll-behavior: smooth;
+    }
+  }
+
   :root,
   html,
   body {
@@ -56,5 +62,48 @@
     color-scheme: light;
     background-color: var(--color-latar);
     color: var(--ui-text);
+  }
+}
+
+/* Efek muncul bertahap saat halaman di-scroll (hanya properti kompositor GPU) */
+.efek-muncul {
+  opacity: 0;
+  transition-property: opacity, transform;
+  transition-duration: 680ms;
+  transition-timing-function: cubic-bezier(0.22, 1, 0.36, 1);
+  transition-delay: var(--tunda-muncul, 0ms);
+  will-change: opacity, transform;
+}
+
+.efek-muncul[data-arah="atas"] {
+  transform: translate3d(0, 28px, 0);
+}
+
+.efek-muncul[data-arah="kiri"] {
+  transform: translate3d(-28px, 0, 0);
+}
+
+.efek-muncul[data-arah="kanan"] {
+  transform: translate3d(28px, 0, 0);
+}
+
+.efek-muncul[data-arah="skala"] {
+  transform: translate3d(0, 18px, 0) scale(0.96);
+}
+
+.efek-muncul[data-terlihat="true"] {
+  opacity: 1;
+  transform: translate3d(0, 0, 0) scale(1);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .efek-muncul,
+  .efek-muncul[data-arah="atas"],
+  .efek-muncul[data-arah="kiri"],
+  .efek-muncul[data-arah="kanan"],
+  .efek-muncul[data-arah="skala"] {
+    opacity: 1;
+    transform: none;
+    transition: none;
   }
 }

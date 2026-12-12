@@ -2,11 +2,8 @@
   <div>
     <!-- Sidebar desktop -->
     <aside class="fixed inset-y-0 left-0 z-30 hidden w-64 flex-col border-r border-samudra-700/60 bg-linear-to-b from-samudra-500 to-samudra-600 text-white shadow-sm lg:flex">
-      <NuxtLink to="/dashboard" class="flex h-14 shrink-0 items-center gap-3 border-b border-white/15 px-4">
-        <span class="flex size-8 items-center justify-center rounded-lg bg-emas-400 text-sm font-extrabold text-samudra-950 shadow-2xs ring-2 ring-emas-200/75">
-          {{ config.public.appName.charAt(0) }}
-        </span>
-        <span class="truncate font-bold tracking-wide text-white">{{ config.public.appName }}</span>
+      <NuxtLink to="/dashboard" class="flex h-14 shrink-0 items-center border-b border-white/15 px-4">
+        <span class="truncate text-base font-bold tracking-wide text-white">{{ config.public.appName }}</span>
       </NuxtLink>
       <div class="flex-1 overflow-y-auto p-3">
         <SidebarMenu :grup="menu" />

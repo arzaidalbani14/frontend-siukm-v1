@@ -1,6 +1,6 @@
 // Logika guard hak akses (CLAUDE.md bagian 7.2): mengikuti KODE hak akses, bukan nama peran.
 
-export const HALAMAN_PUBLIK = ['/login', '/daftar'] as const
+export const HALAMAN_PUBLIK = ['/', '/login', '/daftar'] as const
 export const HALAMAN_AKSES_DITOLAK = '/akses-ditolak'
 
 /**
