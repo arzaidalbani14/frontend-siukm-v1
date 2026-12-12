@@ -26,18 +26,18 @@ export interface MasukanGuard {
 /**
  * Keputusan navigasi. `null` = lanjut. Selain itu, path tujuan pengalihan.
  * - Belum login di halaman non-publik -> /login
- * - Sudah login membuka /login atau /daftar -> /
+ * - Sudah login membuka /login atau /daftar -> /dashboard
  * - Login tetapi tidak punya hak -> /akses-ditolak
  */
 export function tentukanAlihan(m: MasukanGuard): string | null {
-  if (halamanPublik(m.path)) return m.sudahLogin ? '/' : null
+  if (halamanPublik(m.path)) return m.sudahLogin ? '/dashboard' : null
   if (!m.sudahLogin) return '/login'
   if (m.path === HALAMAN_AKSES_DITOLAK) return null
   return punyaAkses(m.hakAkses, m.dibutuhkan) ? null : HALAMAN_AKSES_DITOLAK
 }
 
 /** Mencegah open redirect: hanya path internal yang diterima. */
-export function amankanRedirect(nilai: unknown, bawaan = '/'): string {
+export function amankanRedirect(nilai: unknown, bawaan = '/dashboard'): string {
   if (typeof nilai !== 'string') return bawaan
   if (!nilai.startsWith('/') || nilai.startsWith('//') || nilai.startsWith('/\\')) return bawaan
   if (halamanPublik(nilai.split('?')[0] ?? '')) return bawaan

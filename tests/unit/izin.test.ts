@@ -19,7 +19,7 @@ describe('guard hak akses', () => {
   it('halaman publik terbuka tanpa login; sudah login diarahkan ke /', () => {
     expect(halamanPublik('/login')).toBe(true)
     expect(tentukanAlihan({ path: '/login', sudahLogin: false, hakAkses: [] })).toBeNull()
-    expect(tentukanAlihan({ path: '/daftar', sudahLogin: true, hakAkses: ANGGOTA })).toBe('/')
+    expect(tentukanAlihan({ path: '/daftar', sudahLogin: true, hakAkses: ANGGOTA })).toBe('/dashboard')
   })
   it('KF-15.2: Anggota ke halaman Admin -> /akses-ditolak', () => {
     expect(tentukanAlihan({ path: '/anggota', sudahLogin: true, hakAkses: ANGGOTA, dibutuhkan: ['ANGGOTA_KELOLA'] }))
@@ -35,11 +35,11 @@ describe('redirect aman', () => {
     expect(amankanRedirect('/kegiatan?x=1')).toBe('/kegiatan?x=1')
   })
   it('menolak URL eksternal dan halaman publik', () => {
-    expect(amankanRedirect('https://jahat.example')).toBe('/')
-    expect(amankanRedirect('//jahat.example')).toBe('/')
-    expect(amankanRedirect('/\\jahat.example')).toBe('/')
-    expect(amankanRedirect('/login')).toBe('/')
-    expect(amankanRedirect(undefined)).toBe('/')
+    expect(amankanRedirect('https://jahat.example')).toBe('/dashboard')
+    expect(amankanRedirect('//jahat.example')).toBe('/dashboard')
+    expect(amankanRedirect('/\\jahat.example')).toBe('/dashboard')
+    expect(amankanRedirect('/login')).toBe('/dashboard')
+    expect(amankanRedirect(undefined)).toBe('/dashboard')
   })
 })
 

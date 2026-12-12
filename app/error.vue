@@ -16,7 +16,7 @@
             {{ pesan }}
           </p>
           <div class="pt-1">
-            <UButton label="Kembali ke beranda" icon="i-lucide-house" @click="clearError({ redirect: '/' })" />
+            <UButton label="Kembali ke beranda" icon="i-lucide-house" @click="clearError({ redirect: '/dashboard' })" />
           </div>
         </div>
       </UCard>
