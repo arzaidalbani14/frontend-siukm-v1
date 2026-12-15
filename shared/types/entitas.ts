@@ -591,3 +591,13 @@ export type LaporanArusKasRespons = {
 export interface EksporKeuanganQuery extends LaporanArusKasQuery {
   format: FormatEkspor
 }
+
+// --- Landing publik ---
+
+/** Ringkasan publik untuk halaman landing (bagian dari ringkasan dashboard Admin, tanpa data pribadi). */
+export interface RingkasanPublik {
+  total_anggota_aktif: number
+  kegiatan_bulan_ini: number
+  kegiatan_berlangsung: number
+  rata_rata_kehadiran?: number | null
+}

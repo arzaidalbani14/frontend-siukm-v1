@@ -1,661 +1,616 @@
 <template>
-  <div class="space-y-6">
-    <HeaderHalaman
-      judul="Dashboard"
-      :deskripsi="subjudulDashboard"
+  <div class="min-h-dvh bg-latar text-default selection:bg-emas-200 selection:text-samudra-950">
+    <!-- Header Lengket + Bilah Progres Scroll -->
+    <header
+      class="sticky top-0 z-30 transition-all duration-300"
+      :class="sudahDiscroll
+        ? 'border-b border-samudra-200/80 bg-white/95 shadow-md shadow-samudra-950/5 backdrop-blur-md'
+        : 'border-b border-samudra-200/45 bg-white/90 backdrop-blur-sm'"
     >
-      <template #aksi>
-        <PermissionGate :permissions="['KEGIATAN_KELOLA']">
-          <UButton to="/kegiatan/tambah" icon="i-lucide-plus" label="Tambah Kegiatan" size="sm" />
-        </PermissionGate>
-        <PermissionGate :permissions="['PENGUMUMAN_KELOLA']">
+      <div aria-hidden="true" class="pointer-events-none absolute inset-x-0 top-0 h-0.5 bg-samudra-100/70">
+        <div
+          class="h-full bg-linear-to-r from-samudra-500 via-langit-400 to-emas-400 transition-[width] duration-150 ease-out"
+          :style="{ width: `${progresScroll}%` }"
+        />
+      </div>
+
+      <div class="mx-auto flex max-w-6xl items-center justify-between gap-3 px-4 py-3 sm:px-6">
+        <!-- Identitas Brand dari Konfigurasi tanpa ikon huruf (TBD-7) -->
+        <NuxtLink to="/" class="group flex items-center focus:outline-none">
+          <span class="leading-tight">
+            <span class="block text-base font-extrabold tracking-tight text-highlighted transition-colors group-hover:text-samudra-600">
+              {{ config.public.appName }}
+            </span>
+            <span class="hidden text-xs text-muted sm:block">
+              {{ config.public.appSubtitle }}
+            </span>
+          </span>
+        </NuxtLink>
+
+        <!-- Navigasi Jangkar Desktop dengan Scroll-Spy -->
+        <nav aria-label="Navigasi bagian halaman" class="hidden items-center gap-1 md:flex">
+          <a
+            v-for="item in NAVIGASI_LANDING"
+            :key="item.id"
+            :href="item.href"
+            class="relative rounded-lg px-3 py-1.5 text-xs font-semibold transition-all duration-200"
+            :class="seksiAktif === item.id
+              ? 'bg-samudra-50 text-samudra-600 ring-1 ring-samudra-200/80'
+              : 'text-muted hover:bg-latar-lembut hover:text-highlighted'"
+          >
+            {{ item.label }}
+          </a>
+        </nav>
+
+        <!-- Tombol Aksi & Menu Ponsel -->
+        <div class="flex items-center gap-2">
           <UButton
-            to="/pengumuman/buat"
+            to="/login"
             color="neutral"
-            variant="outline"
-            icon="i-lucide-megaphone"
-            label="Buat Pengumuman"
+            variant="ghost"
             size="sm"
+            class="font-semibold"
+            :label="teks.tombolMasuk"
           />
-        </PermissionGate>
-        <PermissionGate :permissions="['IURAN_KELOLA']">
-          <UButton to="/iuran/transaksi" icon="i-lucide-wallet" label="Catat Pembayaran" size="sm" />
-        </PermissionGate>
-        <PermissionGate :permissions="['LAPORAN_KEUANGAN']">
           <UButton
-            to="/laporan/arus-kas"
-            color="neutral"
-            variant="outline"
-            icon="i-lucide-chart-column"
-            label="Laporan Arus Kas"
+            to="/daftar"
             size="sm"
+            icon="i-lucide-user-plus"
+            class="shadow-xs"
+            label="Daftar"
           />
-        </PermissionGate>
-      </template>
-    </HeaderHalaman>
-
-    <!-- Keadaan khusus 403 ketika Anggota berstatus NONAKTIF (docs/fe.md 13.1) -->
-    <KeanggotaanNonaktif
-      v-if="error && apakahKeanggotaanNonaktif(error)"
-      :pesan="error.message"
-    />
-
-    <UAlert
-      v-else-if="error"
-      color="error"
-      variant="subtle"
-      icon="i-lucide-circle-alert"
-      title="Gagal memuat dashboard"
-      :description="error.message"
-      :actions="[{ label: 'Muat ulang', color: 'error', variant: 'outline', onClick: () => refresh() }]"
-    />
-
-    <!-- Skeleton saat memuat awal -->
-    <template v-else-if="pending && !hasil">
-      <div class="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
-        <StatCard v-for="n in 4" :key="n" label="" nilai="" memuat />
-      </div>
-      <div class="grid grid-cols-1 gap-6 lg:grid-cols-2">
-        <UCard><USkeleton class="h-56 w-full" /></UCard>
-        <UCard><USkeleton class="h-56 w-full" /></UCard>
-      </div>
-    </template>
-
-    <!-- Dashboard Admin/Pengurus (KF-13) -->
-    <template v-else-if="dataAdmin">
-      <div class="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
-        <StatCard
-          label="Total Anggota Aktif"
-          :nilai="dataAdmin.ringkasan.total_anggota_aktif"
-          deskripsi="Anggota berstatus aktif saat ini"
-          ikon="i-lucide-users"
-          warna="primary"
-        />
-        <StatCard
-          label="Kegiatan Bulan Ini"
-          :nilai="dataAdmin.ringkasan.kegiatan_bulan_ini"
-          deskripsi="Terjadwal, berlangsung & selesai"
-          ikon="i-lucide-calendar-days"
-          warna="info"
-        />
-        <StatCard
-          label="Kegiatan Berlangsung"
-          :nilai="dataAdmin.ringkasan.kegiatan_berlangsung"
-          deskripsi="Sedang berjalan saat ini"
-          ikon="i-lucide-radio"
-          warna="success"
-        />
-        <StatCard
-          label="Rata-rata Kehadiran"
-          :nilai="persen(dataAdmin.ringkasan.rata_rata_kehadiran)"
-          deskripsi="Tingkat partisipasi kegiatan"
-          ikon="i-lucide-clipboard-check"
-          warna="warning"
-        />
+          <UButton
+            type="button"
+            class="md:hidden"
+            color="neutral"
+            variant="ghost"
+            size="sm"
+            :icon="menuTerbuka ? 'i-lucide-x' : 'i-lucide-menu'"
+            :aria-expanded="menuTerbuka"
+            :aria-label="menuTerbuka ? 'Tutup navigasi' : 'Buka navigasi'"
+            @click="menuTerbuka = !menuTerbuka"
+          />
+        </div>
       </div>
 
-      <!-- Tren Kehadiran -->
-      <UCard>
-        <template #header>
-          <div class="flex flex-wrap items-center justify-between gap-2">
-            <div>
-              <h2 class="text-base font-semibold text-highlighted">
-                Tren Kehadiran Kegiatan
+      <!-- Menu Navigasi Cepat untuk Layar Kecil -->
+      <div
+        v-if="menuTerbuka"
+        class="border-t border-gray-100 bg-white/98 px-4 py-3 shadow-sm md:hidden"
+      >
+        <nav aria-label="Navigasi bagian seluler" class="grid grid-cols-3 gap-1.5">
+          <a
+            v-for="item in NAVIGASI_LANDING"
+            :key="item.id"
+            :href="item.href"
+            class="flex items-center justify-center rounded-lg px-2.5 py-2 text-center text-xs font-semibold transition-colors"
+            :class="seksiAktif === item.id
+              ? 'bg-samudra-50 text-samudra-600 ring-1 ring-samudra-200'
+              : 'bg-latar-lembut/70 text-highlighted hover:bg-samudra-50/60'"
+            @click="menuTerbuka = false"
+          >
+            {{ item.label }}
+          </a>
+        </nav>
+      </div>
+    </header>
+
+    <main>
+      <!-- HERO: Gradien tengah bersih tanpa pendaran pojok; Kiri teks utama, Kanan 4 kartu statistik live -->
+      <section
+        class="relative overflow-hidden bg-[radial-gradient(ellipse_65%_75%_at_50%_50%,var(--color-samudra-600)_0%,var(--color-samudra-800)_100%)] text-white"
+      >
+        <div
+          aria-hidden="true"
+          class="pointer-events-none absolute inset-0 opacity-[0.06]"
+          style="background-image: radial-gradient(circle at 1px 1px, white 1px, transparent 0); background-size: 28px 28px;"
+        />
+
+        <div class="relative mx-auto max-w-6xl px-4 py-14 sm:px-6 sm:py-18 lg:py-22">
+          <div class="grid grid-cols-1 items-center gap-10 lg:grid-cols-12 lg:gap-10">
+            <!-- Kolom Kiri: Judul, Deskripsi, dan Tombol Aksi -->
+            <div class="lg:col-span-6">
+              <div class="flex flex-wrap items-baseline gap-x-2.5 gap-y-1">
+                <span class="text-sm font-bold uppercase tracking-widest text-emas-300">
+                  {{ config.public.appName }}
+                </span>
+                <span aria-hidden="true" class="text-langit-300/50">&bull;</span>
+                <span class="text-xs font-medium text-langit-100/85 sm:text-sm">
+                  {{ config.public.appSubtitle }}
+                </span>
+              </div>
+
+              <h1 class="mt-3 text-3xl font-extrabold leading-tight tracking-tight text-white sm:text-4xl lg:text-[2.75rem]">
+                {{ teks.judulSebelum }}
+                <span class="block text-emas-300">
+                  {{ teks.judulSorot }}
+                </span>
+              </h1>
+
+              <p class="mt-4 max-w-xl text-sm leading-relaxed text-langit-100/90 sm:text-base">
+                {{ teks.deskripsi }}
+              </p>
+
+              <div class="mt-7 flex flex-col gap-3 sm:flex-row sm:items-center">
+                <UButton
+                  to="/daftar"
+                  size="xl"
+                  color="neutral"
+                  class="justify-center bg-emas-400 font-bold text-samudra-950 shadow-md shadow-samudra-950/20 ring-1 ring-emas-200/80 hover:bg-emas-300"
+                  icon="i-lucide-user-plus"
+                  :label="teks.tombolDaftar"
+                />
+                <UButton
+                  to="/login"
+                  size="xl"
+                  color="neutral"
+                  variant="outline"
+                  class="justify-center bg-white/8 font-semibold text-white ring-white/45 hover:bg-white/16"
+                  icon="i-lucide-log-in"
+                  :label="teks.tombolMasuk"
+                />
+              </div>
+            </div>
+
+            <!-- Kolom Kanan: 4 Kartu Statistik (Fetch langsung ke back-end tanpa data dummy) -->
+            <div
+              class="lg:col-span-6"
+              aria-label="Statistik komunitas"
+              :style="{ transform: `translate3d(0, ${-offsetParalaks * 0.04}px, 0)` }"
+            >
+              <div class="grid grid-cols-1 gap-3.5 sm:grid-cols-2 sm:gap-4">
+                <div v-muncul="{ arah: 'atas', tunda: 0 }">
+                  <StatCard
+                    label="Anggota Aktif"
+                    :nilai="nilaiAnggotaAktif"
+                    deskripsi="Total anggota berstatus aktif"
+                    ikon="i-lucide-users"
+                    warna="primary"
+                    :memuat="pending"
+                  />
+                </div>
+                <div v-muncul="{ arah: 'atas', tunda: 70 }">
+                  <StatCard
+                    label="Kegiatan Bulan Ini"
+                    :nilai="nilaiKegiatanBulanIni"
+                    deskripsi="Terjadwal, berlangsung & selesai"
+                    ikon="i-lucide-calendar-days"
+                    warna="info"
+                    :memuat="pending"
+                  />
+                </div>
+                <div v-muncul="{ arah: 'atas', tunda: 140 }">
+                  <StatCard
+                    label="Kegiatan Berlangsung"
+                    :nilai="nilaiKegiatanBerlangsung"
+                    deskripsi="Sesi kegiatan aktif saat ini"
+                    ikon="i-lucide-radio"
+                    warna="success"
+                    :memuat="pending"
+                  />
+                </div>
+                <div v-muncul="{ arah: 'atas', tunda: 210 }">
+                  <StatCard
+                    label="Rata-rata Kehadiran"
+                    :nilai="nilaiRataKehadiran"
+                    deskripsi="Tingkat partisipasi kegiatan"
+                    ikon="i-lucide-clipboard-check"
+                    warna="warning"
+                    :memuat="pending"
+                  />
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- SEKSI FITUR: Langsung menampilkan 6 kartu modul tanpa blok header naratif -->
+      <section
+        id="fitur"
+        class="mx-auto max-w-6xl scroll-mt-20 px-4 py-14 sm:px-6 sm:py-18"
+        aria-labelledby="judul-fitur"
+      >
+        <h2 id="judul-fitur" class="sr-only">
+          Fitur Sistem
+        </h2>
+
+        <div class="grid grid-cols-1 gap-5 md:grid-cols-2 lg:grid-cols-3">
+          <div
+            v-for="(fitur, idx) in FITUR_LANDING"
+            :key="fitur.judul"
+            v-muncul="{ arah: 'atas', tunda: (idx % 3) * 80 }"
+            class="group flex"
+          >
+            <UCard
+              class="flex w-full flex-col border-t-3 bg-white transition-all duration-300 group-hover:-translate-y-1 group-hover:shadow-lg group-hover:shadow-samudra-950/6"
+              :class="[
+                fitur.aksen === 'samudra' ? 'border-t-samudra-500' : '',
+                fitur.aksen === 'langit' ? 'border-t-langit-400' : '',
+                fitur.aksen === 'emas' ? 'border-t-emas-400' : ''
+              ]"
+              :ui="{ body: 'flex flex-1 flex-col p-5 sm:p-6' }"
+            >
+              <div class="flex items-center justify-between gap-3">
+                <span
+                  class="flex size-10 items-center justify-center rounded-xl transition-transform duration-300 group-hover:scale-105"
+                  :class="[
+                    fitur.aksen === 'samudra' ? 'bg-samudra-50 text-samudra-600 ring-1 ring-samudra-200' : '',
+                    fitur.aksen === 'langit' ? 'bg-langit-100 text-samudra-600 ring-1 ring-langit-300' : '',
+                    fitur.aksen === 'emas' ? 'bg-emas-200/80 text-samudra-800 ring-1 ring-emas-400/80' : ''
+                  ]"
+                >
+                  <UIcon :name="fitur.ikon" class="size-5" />
+                </span>
+                <span class="rounded-md bg-latar-lembut px-2.5 py-1 text-[11px] font-semibold text-muted ring-1 ring-gray-200/70">
+                  {{ fitur.modul }}
+                </span>
+              </div>
+
+              <h3 class="mt-4 text-base font-bold tracking-tight text-highlighted group-hover:text-samudra-600">
+                {{ fitur.judul }}
+              </h3>
+              <p class="mt-1.5 text-sm leading-relaxed text-muted">
+                {{ fitur.deskripsi }}
+              </p>
+            </UCard>
+          </div>
+        </div>
+      </section>
+
+      <!-- SEKSI PERAN PENGGUNA INTERAKTIF -->
+      <section
+        id="peran"
+        class="scroll-mt-20 border-y border-samudra-200/60 bg-white py-14 sm:py-18"
+        aria-labelledby="judul-peran"
+      >
+        <div class="mx-auto max-w-6xl px-4 sm:px-6">
+          <div v-muncul="{ arah: 'atas' }" class="flex flex-col justify-between gap-5 lg:flex-row lg:items-end">
+            <div class="max-w-xl">
+              <h2 id="judul-peran" class="text-2xl font-extrabold tracking-tight text-highlighted sm:text-3xl">
+                {{ teks.judulPeran }}
               </h2>
-              <p class="text-xs text-muted">
-                Persentase kehadiran anggota aktif pada kegiatan terakhir
+              <p class="mt-1.5 text-sm leading-relaxed text-muted sm:text-base">
+                {{ teks.deskripsiPeran }}
               </p>
             </div>
-            <PermissionGate :permissions="['PRESENSI_KELOLA', 'LAPORAN_PRESENSI']">
-              <UButton
-                to="/presensi/rekap"
-                color="neutral"
-                variant="ghost"
-                size="xs"
-                trailing-icon="i-lucide-arrow-right"
-                label="Rekap Lengkap"
-              />
-            </PermissionGate>
-          </div>
-        </template>
 
-        <div
-          v-if="dataAdmin.tren_kehadiran.length === 0"
-          class="rounded-md border border-dashed border-default p-8 text-center text-sm text-muted"
-        >
-          Belum ada data tren kehadiran kegiatan.
-        </div>
-
-        <div v-else class="space-y-4">
-          <NuxtLink
-            v-for="item in dataAdmin.tren_kehadiran"
-            :key="item.id_kegiatan"
-            :to="urlKegiatan(item.nama_kegiatan, 'presensi')"
-            class="block rounded-lg border border-default p-3 transition hover:bg-elevated"
-            @click="ingatKegiatan(item.nama_kegiatan, item.id_kegiatan)"
-          >
-            <div class="flex items-center justify-between gap-3 text-sm">
-              <div class="min-w-0">
-                <p class="truncate font-medium text-highlighted">
-                  {{ item.nama_kegiatan }}
-                </p>
-                <p class="text-xs text-muted">
-                  {{ tanggalWaktu(item.tanggal_mulai) }}
-                </p>
-              </div>
-              <span class="shrink-0 text-sm font-bold text-primary">
-                {{ persen(item.persentase_kehadiran) }}
-              </span>
-            </div>
-            <div class="mt-2 h-2 w-full overflow-hidden rounded-full bg-elevated">
-              <div
-                class="h-full rounded-full bg-primary transition-all"
-                :style="{ width: `${Math.min(100, Math.max(0, item.persentase_kehadiran))}%` }"
-              />
-            </div>
-          </NuxtLink>
-        </div>
-      </UCard>
-
-      <!-- Kegiatan Mendatang & Pengumuman Terbaru (Admin) -->
-      <div class="grid grid-cols-1 gap-6 lg:grid-cols-2">
-        <UCard>
-          <template #header>
-            <div class="flex items-center justify-between gap-2">
-              <h2 class="text-base font-semibold text-highlighted">
-                Kegiatan Mendatang &amp; Berlangsung
-              </h2>
-              <UButton
-                to="/kegiatan"
-                color="neutral"
-                variant="ghost"
-                size="xs"
-                trailing-icon="i-lucide-arrow-right"
-                label="Semua"
-              />
-            </div>
-          </template>
-
-          <div
-            v-if="dataAdmin.kegiatan_mendatang.length === 0"
-            class="rounded-md border border-dashed border-default p-6 text-center text-sm text-muted"
-          >
-            Belum ada kegiatan terjadwal atau berlangsung.
-          </div>
-
-          <ul v-else class="divide-y divide-default">
-            <li
-              v-for="k in dataAdmin.kegiatan_mendatang"
-              :key="k.id_kegiatan"
-              class="py-3 first:pt-0 last:pb-0"
-            >
-              <NuxtLink
-                :to="urlKegiatan(k.nama_kegiatan)"
-                class="flex items-start justify-between gap-3 rounded-md p-1.5 -m-1.5 hover:bg-elevated"
-                @click="ingatKegiatan(k.nama_kegiatan, k.id_kegiatan)"
-              >
-                <div class="min-w-0 space-y-1">
-                  <p class="truncate text-sm font-semibold text-highlighted">
-                    {{ k.nama_kegiatan }}
-                  </p>
-                  <div class="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-muted">
-                    <span class="inline-flex items-center gap-1">
-                      <UIcon name="i-lucide-clock" class="size-3.5" />
-                      {{ tanggalWaktu(k.tanggal_mulai) }}
-                    </span>
-                    <span v-if="k.lokasi" class="inline-flex items-center gap-1">
-                      <UIcon name="i-lucide-map-pin" class="size-3.5" />
-                      {{ k.lokasi }}
-                    </span>
-                  </div>
-                </div>
-                <StatusBadge :status="k.status_kegiatan" class="shrink-0" />
-              </NuxtLink>
-            </li>
-          </ul>
-        </UCard>
-
-        <UCard>
-          <template #header>
-            <div class="flex items-center justify-between gap-2">
-              <h2 class="text-base font-semibold text-highlighted">
-                Pengumuman Terbaru
-              </h2>
-              <UButton
-                to="/pengumuman"
-                color="neutral"
-                variant="ghost"
-                size="xs"
-                trailing-icon="i-lucide-arrow-right"
-                label="Semua"
-              />
-            </div>
-          </template>
-
-          <div
-            v-if="dataAdmin.pengumuman_terbaru.length === 0"
-            class="rounded-md border border-dashed border-default p-6 text-center text-sm text-muted"
-          >
-            Belum ada pengumuman yang diterbitkan.
-          </div>
-
-          <ul v-else class="divide-y divide-default">
-            <li
-              v-for="p in dataAdmin.pengumuman_terbaru"
-              :key="p.id_pengumuman"
-              class="py-3 first:pt-0 last:pb-0"
-            >
-              <NuxtLink
-                :to="urlPengumuman(p.judul)"
-                class="flex items-start justify-between gap-3 rounded-md p-1.5 -m-1.5 hover:bg-elevated"
-                @click="ingatPengumuman(p.judul, p.id_pengumuman)"
-              >
-                <div class="min-w-0 space-y-0.5">
-                  <p class="text-sm font-semibold text-highlighted">
-                    {{ p.judul }}
-                  </p>
-                  <p class="text-xs text-muted">
-                    Diterbitkan {{ tanggalWaktu(p.tanggal_terbit) }}
-                  </p>
-                </div>
-                <UIcon name="i-lucide-chevron-right" class="size-4 shrink-0 text-muted mt-1" />
-              </NuxtLink>
-            </li>
-          </ul>
-        </UCard>
-      </div>
-    </template>
-
-    <!-- Dashboard Anggota Lengkap (KF-13, KF-06.1, docs/fe.md 13.1) -->
-    <template v-else-if="dataAnggota">
-      <!-- Peringatan Tunggakan Iuran -->
-      <UAlert
-        v-if="dataAnggota.ringkasan.ada_tunggakan"
-        color="error"
-        variant="subtle"
-        icon="i-lucide-circle-alert"
-        title="Anda memiliki tunggakan iuran yang telah melewati jatuh tempo"
-        :description="`Total sisa tagihan belum lunas: ${rupiah(dataAnggota.ringkasan.sisa_iuran)}. Silakan periksa rincian tagihan Anda.`"
-        :actions="[{ label: 'Lihat Iuran Saya', color: 'error', variant: 'soft', to: '/iuran/saya' }]"
-      />
-
-      <!-- Kartu Ringkasan Anggota -->
-      <div class="grid grid-cols-1 gap-4 sm:grid-cols-3">
-        <StatCard
-          label="Kehadiran Saya"
-          :nilai="persen(dataAnggota.ringkasan.persentase_kehadiran_saya)"
-          :deskripsi="`${dataAnggota.ringkasan.jumlah_hadir} hadir dari ${dataAnggota.ringkasan.jumlah_kegiatan_selesai} kegiatan selesai`"
-          ikon="i-lucide-clipboard-check"
-          warna="primary"
-        />
-        <StatCard
-          label="Sisa Tagihan Iuran"
-          :nilai="rupiah(dataAnggota.ringkasan.sisa_iuran)"
-          :deskripsi="`${dataAnggota.ringkasan.jumlah_tagihan_belum_lunas} tagihan belum lunas`"
-          ikon="i-lucide-hand-coins"
-          :warna="dataAnggota.ringkasan.ada_tunggakan ? 'error' : (dataAnggota.ringkasan.jumlah_tagihan_belum_lunas > 0 ? 'warning' : 'success')"
-        />
-        <StatCard
-          label="Status Kewajiban Kas"
-          :nilai="dataAnggota.ringkasan.ada_tunggakan ? 'Ada Tunggakan' : (dataAnggota.ringkasan.jumlah_tagihan_belum_lunas > 0 ? 'Belum Lunas' : 'Lunas')"
-          deskripsi="Pantau rincian di menu Iuran Saya"
-          ikon="i-lucide-shield-check"
-          :warna="dataAnggota.ringkasan.ada_tunggakan ? 'error' : (dataAnggota.ringkasan.jumlah_tagihan_belum_lunas > 0 ? 'warning' : 'success')"
-        />
-      </div>
-
-      <UAlert
-        v-if="galatCheckin"
-        color="error"
-        variant="subtle"
-        icon="i-lucide-circle-alert"
-        :description="galatCheckin"
-      />
-
-      <!-- Kegiatan Mendatang (dengan Check-in Cepat) & Pengumuman Terbaru -->
-      <div class="grid grid-cols-1 gap-6 lg:grid-cols-2">
-        <UCard>
-          <template #header>
-            <div class="flex items-center justify-between gap-2">
-              <div>
-                <h2 class="text-base font-semibold text-highlighted">
-                  Kegiatan Mendatang &amp; Presensi Cepat
-                </h2>
-                <p class="text-xs text-muted">
-                  Lakukan check-in langsung saat sesi presensi dibuka
-                </p>
-              </div>
-              <UButton
-                to="/kegiatan"
-                color="neutral"
-                variant="ghost"
-                size="xs"
-                trailing-icon="i-lucide-arrow-right"
-                label="Semua"
-              />
-            </div>
-          </template>
-
-          <div
-            v-if="dataAnggota.kegiatan_mendatang.length === 0"
-            class="rounded-md border border-dashed border-default p-6 text-center text-sm text-muted"
-          >
-            Belum ada kegiatan terjadwal atau sedang berlangsung.
-          </div>
-
-          <ul v-else class="divide-y divide-default">
-            <li
-              v-for="k in dataAnggota.kegiatan_mendatang"
-              :key="k.id_kegiatan"
-              class="py-3.5 first:pt-0 last:pb-0 space-y-2.5"
-            >
-              <div class="flex items-start justify-between gap-3">
-                <div class="min-w-0 space-y-1">
-                  <NuxtLink
-                    :to="urlKegiatan(k.nama_kegiatan)"
-                    class="block truncate text-sm font-semibold text-primary hover:underline"
-                    @click="ingatKegiatan(k.nama_kegiatan, k.id_kegiatan)"
-                  >
-                    {{ k.nama_kegiatan }}
-                  </NuxtLink>
-                  <div class="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-muted">
-                    <span class="inline-flex items-center gap-1">
-                      <UIcon name="i-lucide-clock" class="size-3.5" />
-                      {{ tanggalWaktu(k.tanggal_mulai) }}
-                    </span>
-                    <span v-if="k.lokasi" class="inline-flex items-center gap-1">
-                      <UIcon name="i-lucide-map-pin" class="size-3.5" />
-                      {{ k.lokasi }}
-                    </span>
-                  </div>
-                </div>
-                <StatusBadge :status="k.status_kegiatan" class="shrink-0" />
-              </div>
-
-              <div class="flex flex-wrap items-center justify-between gap-2">
-                <span
-                  v-if="k.sudah_presensi || sudahCheckinIds.has(k.id_kegiatan)"
-                  class="inline-flex items-center gap-1.5 text-xs font-medium text-success"
-                >
-                  <UIcon name="i-lucide-circle-check" class="size-4" />
-                  Presensi sudah tercatat
-                </span>
-                <span v-else-if="k.sesi_presensi_dibuka" class="text-xs font-medium text-primary">
-                  Sesi presensi sedang dibuka
-                </span>
-                <span v-else class="text-xs text-muted">
-                  Sesi presensi belum dibuka
-                </span>
-
-                <UButton
-                  v-if="k.sesi_presensi_dibuka && !k.sudah_presensi && !sudahCheckinIds.has(k.id_kegiatan)"
-                  size="xs"
-                  color="primary"
-                  icon="i-lucide-check"
-                  label="Check-in Sekarang"
-                  :loading="checkinId === k.id_kegiatan"
-                  :disabled="checkinId !== null"
-                  @click="checkinCepat(k.id_kegiatan)"
-                />
-              </div>
-            </li>
-          </ul>
-        </UCard>
-
-        <UCard>
-          <template #header>
-            <div class="flex items-center justify-between gap-2">
-              <h2 class="text-base font-semibold text-highlighted">
-                Pengumuman Terbaru
-              </h2>
-              <UButton
-                to="/pengumuman"
-                color="neutral"
-                variant="ghost"
-                size="xs"
-                trailing-icon="i-lucide-arrow-right"
-                label="Semua"
-              />
-            </div>
-          </template>
-
-          <div
-            v-if="dataAnggota.pengumuman_terbaru.length === 0"
-            class="rounded-md border border-dashed border-default p-6 text-center text-sm text-muted"
-          >
-            Belum ada pengumuman yang diterbitkan.
-          </div>
-
-          <ul v-else class="divide-y divide-default">
-            <li
-              v-for="p in dataAnggota.pengumuman_terbaru"
-              :key="p.id_pengumuman"
-              class="py-3 first:pt-0 last:pb-0"
-            >
-              <NuxtLink
-                :to="urlPengumuman(p.judul)"
-                class="flex items-start justify-between gap-3 rounded-md p-1.5 -m-1.5 hover:bg-elevated"
-                @click="ingatPengumuman(p.judul, p.id_pengumuman)"
-              >
-                <div class="min-w-0 space-y-0.5">
-                  <p class="text-sm font-semibold text-highlighted">
-                    {{ p.judul }}
-                  </p>
-                  <p class="text-xs text-muted">
-                    Diterbitkan {{ tanggalWaktu(p.tanggal_terbit) }}
-                  </p>
-                </div>
-                <UIcon name="i-lucide-chevron-right" class="size-4 shrink-0 text-muted mt-1" />
-              </NuxtLink>
-            </li>
-          </ul>
-        </UCard>
-      </div>
-    </template>
-
-    <!-- Dashboard Bendahara Lengkap (KF-13, docs/fe.md 13.2) -->
-    <template v-else-if="dataBendahara">
-      <div class="grid grid-cols-1 gap-4 sm:grid-cols-3">
-        <StatCard
-          label="Pemasukan Bulan Ini"
-          :nilai="rupiah(dataBendahara.ringkasan.pemasukan_bulan_ini)"
-          :deskripsi="`${dataBendahara.ringkasan.jumlah_transaksi_bulan_ini} transaksi tercatat`"
-          ikon="i-lucide-wallet"
-          warna="success"
-        />
-        <StatCard
-          label="Sisa Tagihan Belum Lunas"
-          :nilai="rupiah(dataBendahara.ringkasan.total_sisa_tagihan)"
-          :deskripsi="`${dataBendahara.ringkasan.jumlah_tagihan_belum_lunas} tagihan belum lunas`"
-          ikon="i-lucide-receipt"
-          warna="warning"
-        />
-        <StatCard
-          label="Total Menunggak"
-          :nilai="rupiah(dataBendahara.ringkasan.total_menunggak)"
-          :deskripsi="`${dataBendahara.ringkasan.jumlah_menunggak} tagihan melewati jatuh tempo`"
-          ikon="i-lucide-circle-alert"
-          :warna="dataBendahara.ringkasan.jumlah_menunggak > 0 ? 'error' : 'neutral'"
-        />
-      </div>
-
-      <div class="grid grid-cols-1 gap-6 lg:grid-cols-12">
-        <div class="lg:col-span-7">
-          <LazyChartCard
-            judul="Arus Kas Pemasukan Bulanan"
-            deskripsi="Perkembangan pemasukan kas iuran per bulan"
-            :labels="grafikBendahara.labels"
-            :nilai="grafikBendahara.nilai"
-            label-dataset="Pemasukan"
-            jenis="bar"
-            satuan="rupiah"
-            pesan-kosong="Belum ada riwayat pemasukan bulanan yang tercatat."
-          >
-            <template #aksi>
-              <PermissionGate :permissions="['LAPORAN_KEUANGAN']">
-                <UButton
-                  to="/laporan/arus-kas"
-                  color="neutral"
-                  variant="ghost"
-                  size="xs"
-                  trailing-icon="i-lucide-arrow-right"
-                  label="Laporan Lengkap"
-                />
-              </PermissionGate>
-            </template>
-          </LazyChartCard>
-        </div>
-
-        <div class="lg:col-span-5">
-          <UCard class="h-full">
-            <template #header>
-              <div class="flex items-center justify-between gap-2">
-                <div>
-                  <h2 class="text-base font-semibold text-highlighted">
-                    Tunggakan Teratas
-                  </h2>
-                  <p class="text-xs text-muted">
-                    Anggota dengan sisa tagihan melewati jatuh tempo terbesar
-                  </p>
-                </div>
-                <UButton
-                  to="/iuran/tagihan"
-                  color="neutral"
-                  variant="ghost"
-                  size="xs"
-                  trailing-icon="i-lucide-arrow-right"
-                  label="Semua Tagihan"
-                />
-              </div>
-            </template>
-
+            <!-- Pemilih Peran (Tab Interaktif) -->
             <div
-              v-if="dataBendahara.tunggakan_teratas.length === 0"
-              class="rounded-md border border-dashed border-default p-8 text-center text-sm text-muted"
+              role="tablist"
+              aria-label="Pilih peran pengguna"
+              class="inline-flex flex-wrap gap-1.5 rounded-xl bg-latar p-1.5 ring-1 ring-gray-200/80"
             >
-              Tidak ada anggota yang menunggak saat ini.
-            </div>
-
-            <ul v-else class="divide-y divide-default">
-              <li
-                v-for="t in dataBendahara.tunggakan_teratas"
-                :key="t.id_anggota"
-                class="py-3 first:pt-0 last:pb-0 flex items-center justify-between gap-3"
+              <button
+                v-for="item in PERAN_LANDING"
+                :id="`tab-peran-${item.kunci}`"
+                :key="item.kunci"
+                type="button"
+                role="tab"
+                :aria-selected="peranTerpilih.kunci === item.kunci"
+                :aria-controls="`panel-peran-${item.kunci}`"
+                class="inline-flex items-center gap-2 rounded-lg px-3.5 py-2 text-xs font-bold transition-all duration-200 sm:text-sm"
+                :class="peranTerpilih.kunci === item.kunci
+                  ? 'bg-samudra-600 text-white shadow-sm'
+                  : 'text-muted hover:bg-white/80 hover:text-highlighted'"
+                @click="kunciPeranAktif = item.kunci"
               >
-                <div class="min-w-0 space-y-0.5">
-                  <p class="truncate text-sm font-semibold text-highlighted">
-                    {{ t.nama }}
-                  </p>
-                  <p class="text-xs text-muted">
-                    {{ t.jumlah_tagihan_menunggak }} tagihan menunggak &bull;
-                    <strong class="text-error">{{ rupiah(t.total_sisa) }}</strong>
-                  </p>
+                <UIcon :name="item.ikon" class="size-4" />
+                <span>{{ item.label }}</span>
+              </button>
+            </div>
+          </div>
+
+          <!-- Panel Detail Peran Aktif -->
+          <div
+            :id="`panel-peran-${peranTerpilih.kunci}`"
+            v-muncul="{ arah: 'atas', tunda: 90 }"
+            role="tabpanel"
+            :aria-labelledby="`tab-peran-${peranTerpilih.kunci}`"
+            class="mt-8 grid grid-cols-1 gap-6 lg:grid-cols-12"
+          >
+            <!-- Kartu Ringkasan Peran (Gradien tengah bersih tanpa gradien pojok) -->
+            <div class="flex flex-col justify-between rounded-2xl bg-[radial-gradient(ellipse_70%_80%_at_50%_50%,var(--color-samudra-600)_0%,var(--color-samudra-800)_100%)] p-6 text-white shadow-md sm:p-7 lg:col-span-5">
+              <div>
+                <div class="flex items-center gap-3">
+                  <span class="flex size-11 items-center justify-center rounded-xl bg-emas-400 text-samudra-950 shadow-xs ring-2 ring-emas-200/80">
+                    <UIcon :name="peranTerpilih.ikon" class="size-5" />
+                  </span>
+                  <div>
+                    <p class="text-xs font-semibold uppercase tracking-wider text-emas-200">
+                      {{ peranTerpilih.lencana }}
+                    </p>
+                    <h3 class="text-xl font-extrabold text-white">
+                      {{ peranTerpilih.label }}
+                    </h3>
+                  </div>
                 </div>
 
+                <p class="mt-4 text-sm leading-relaxed text-langit-100/95">
+                  {{ peranTerpilih.ringkasan }}
+                </p>
+              </div>
+
+              <div class="mt-6 flex flex-wrap gap-2.5 border-t border-white/15 pt-5">
                 <UButton
-                  color="primary"
-                  variant="soft"
-                  size="xs"
-                  label="Lihat Tagihan"
-                  @click="bukaTagihanMenunggak(t.nama)"
+                  v-if="peranTerpilih.kunci === 'anggota'"
+                  to="/daftar"
+                  size="md"
+                  color="neutral"
+                  icon="i-lucide-user-plus"
+                  class="bg-emas-400 font-bold text-samudra-950 hover:bg-emas-300"
+                  :label="teks.tombolDaftar"
                 />
-              </li>
-            </ul>
-          </UCard>
+                <UButton
+                  to="/login"
+                  size="md"
+                  color="neutral"
+                  :variant="peranTerpilih.kunci === 'anggota' ? 'outline' : 'solid'"
+                  icon="i-lucide-log-in"
+                  :class="peranTerpilih.kunci === 'anggota'
+                    ? 'text-white ring-white/50 hover:bg-white/12'
+                    : 'bg-white font-bold text-samudra-700 hover:bg-samudra-50'"
+                  :label="`${teks.tombolMasuk} sebagai ${peranTerpilih.label}`"
+                />
+              </div>
+            </div>
+
+            <!-- Tiga Kartu Kemampuan Peran -->
+            <div class="grid grid-cols-1 gap-4 lg:col-span-7">
+              <div
+                v-for="item in peranTerpilih.kemampuan"
+                :key="item.judul"
+                class="flex items-start gap-4 rounded-xl border border-gray-200/90 bg-latar-lembut/70 p-4 transition-all duration-200 hover:border-samudra-300 hover:bg-white hover:shadow-sm sm:p-5"
+              >
+                <span class="flex size-10 shrink-0 items-center justify-center rounded-xl bg-samudra-50 text-samudra-600 ring-1 ring-samudra-200">
+                  <UIcon :name="item.ikon" class="size-5" />
+                </span>
+                <div>
+                  <h4 class="text-sm font-bold text-highlighted sm:text-base">
+                    {{ item.judul }}
+                  </h4>
+                  <p class="mt-1 text-xs leading-relaxed text-muted sm:text-sm">
+                    {{ item.keterangan }}
+                  </p>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- SEKSI ALUR BERGABUNG -->
+      <section
+        id="alur"
+        class="mx-auto max-w-6xl scroll-mt-20 px-4 py-14 sm:px-6 sm:py-18"
+        aria-labelledby="judul-alur"
+      >
+        <div v-muncul="{ arah: 'atas' }" class="mx-auto max-w-2xl text-center">
+          <h2 id="judul-alur" class="text-2xl font-extrabold tracking-tight text-highlighted sm:text-3xl">
+            {{ teks.judulAlur }}
+          </h2>
+          <p class="mt-2 text-sm leading-relaxed text-muted sm:text-base">
+            {{ teks.deskripsiAlur }}
+          </p>
+        </div>
+
+        <div class="relative mt-10">
+          <div
+            aria-hidden="true"
+            class="pointer-events-none absolute top-9 right-16 left-16 hidden h-0.5 bg-linear-to-r from-samudra-300 via-langit-400 to-emas-400 lg:block"
+          />
+
+          <ol class="grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-4">
+            <li
+              v-for="(langkah, idx) in ALUR_LANDING"
+              :key="langkah.nomor"
+              v-muncul="{ arah: 'atas', tunda: idx * 90 }"
+              class="relative flex"
+            >
+              <div class="flex w-full flex-col rounded-2xl bg-white p-5 shadow-xs ring-1 ring-gray-200/85 transition-all duration-300 hover:-translate-y-1 hover:shadow-md">
+                <div class="flex items-center justify-between gap-2">
+                  <span class="relative z-10 flex size-10 items-center justify-center rounded-xl bg-samudra-600 text-sm font-extrabold text-white shadow-sm ring-4 ring-white">
+                    {{ langkah.nomor }}
+                  </span>
+                  <span class="flex size-8 items-center justify-center rounded-lg bg-emas-100 text-emas-700 ring-1 ring-emas-300/70">
+                    <UIcon :name="langkah.ikon" class="size-4" />
+                  </span>
+                </div>
+
+                <h3 class="mt-4 text-base font-bold text-highlighted">
+                  {{ langkah.judul }}
+                </h3>
+                <p class="mt-1.5 text-xs leading-relaxed text-muted sm:text-sm">
+                  {{ langkah.deskripsi }}
+                </p>
+              </div>
+            </li>
+          </ol>
+        </div>
+      </section>
+
+      <!-- SEKSI AJAKAN AKHIR (Gradien tengah bersih tanpa pendaran pojok) -->
+      <section class="mx-auto max-w-6xl px-4 pb-14 sm:px-6 sm:pb-18" aria-labelledby="judul-ajakan-akhir">
+        <div
+          v-muncul="{ arah: 'skala' }"
+          class="rounded-3xl bg-[radial-gradient(ellipse_65%_80%_at_50%_50%,var(--color-samudra-600)_0%,var(--color-samudra-800)_100%)] p-7 text-white shadow-lg shadow-samudra-950/12 ring-1 ring-samudra-500/30 sm:p-10"
+        >
+          <div class="flex flex-col items-start justify-between gap-6 lg:flex-row lg:items-center">
+            <div class="max-w-xl">
+              <h2 id="judul-ajakan-akhir" class="text-2xl font-extrabold tracking-tight sm:text-3xl">
+                {{ teks.ajakanAkhir }}
+              </h2>
+              <p class="mt-2 text-sm leading-relaxed text-langit-100/90 sm:text-base">
+                {{ teks.deskripsiAjakanAkhir }}
+              </p>
+            </div>
+
+            <div class="flex w-full flex-col gap-3 sm:w-auto sm:flex-row">
+              <UButton
+                to="/daftar"
+                size="xl"
+                color="neutral"
+                icon="i-lucide-user-plus"
+                class="justify-center bg-emas-400 font-bold text-samudra-950 shadow-md hover:bg-emas-300"
+                :label="teks.tombolDaftar"
+              />
+              <UButton
+                to="/login"
+                size="xl"
+                color="neutral"
+                variant="outline"
+                icon="i-lucide-log-in"
+                class="justify-center bg-white/8 font-semibold text-white ring-white/50 hover:bg-white/15"
+                :label="teks.tombolMasuk"
+              />
+            </div>
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <!-- FOOTER TERSTRUKTUR -->
+    <footer class="border-t border-gray-200/90 bg-white">
+      <div class="mx-auto max-w-6xl px-4 py-7 sm:px-6 sm:py-8">
+        <div class="flex flex-col justify-between gap-5 sm:flex-row sm:items-center">
+          <div>
+            <p class="text-sm font-extrabold text-highlighted">
+              {{ config.public.appName }}
+            </p>
+            <p class="text-xs text-muted">
+              {{ config.public.appSubtitle }}
+            </p>
+          </div>
+
+          <nav aria-label="Tautan kaki halaman" class="flex flex-wrap items-center gap-x-5 gap-y-2 text-xs font-semibold text-muted">
+            <a
+              v-for="item in NAVIGASI_LANDING"
+              :key="item.id"
+              :href="item.href"
+              class="transition-colors hover:text-samudra-600"
+            >
+              {{ item.label }}
+            </a>
+            <span aria-hidden="true" class="hidden text-gray-300 sm:inline">|</span>
+            <NuxtLink to="/login" class="text-samudra-600 hover:underline">
+              {{ teks.tombolMasuk }}
+            </NuxtLink>
+            <NuxtLink to="/daftar" class="text-samudra-600 hover:underline">
+              Daftar
+            </NuxtLink>
+          </nav>
+        </div>
+
+        <div class="mt-5 border-t border-gray-100 pt-4 text-center text-xs text-muted sm:text-left">
+          &copy; {{ tahun }} {{ config.public.appName }} &mdash; {{ config.public.appSubtitle }}
         </div>
       </div>
-    </template>
+    </footer>
+
+    <!-- Tombol Melayang Kembali ke Atas saat di-scroll -->
+    <Transition
+      enter-active-class="transition duration-200 ease-out"
+      enter-from-class="translate-y-4 opacity-0"
+      enter-to-class="translate-y-0 opacity-100"
+      leave-active-class="transition duration-150 ease-in"
+      leave-from-class="translate-y-0 opacity-100"
+      leave-to-class="translate-y-4 opacity-0"
+    >
+      <button
+        v-if="tampilKeAtas"
+        type="button"
+        aria-label="Kembali ke bagian atas halaman"
+        class="fixed right-5 bottom-5 z-20 flex size-10 items-center justify-center rounded-full bg-samudra-600 text-white shadow-lg shadow-samudra-950/20 ring-2 ring-white transition-transform hover:scale-105 hover:bg-samudra-700 focus:outline-none focus-visible:ring-2 focus-visible:ring-emas-400"
+        @click="gulirKeAtas()"
+      >
+        <UIcon name="i-lucide-arrow-up" class="size-4.5" />
+      </button>
+    </Transition>
   </div>
 </template>
 
 <script setup lang="ts">
-import { dashboardApi } from '~/api/dashboard'
-import { presensiApi } from '~/api/presensi'
-import KeanggotaanNonaktif from '~/components/KeanggotaanNonaktif.vue'
-import { useIngatKegiatan } from '~/composables/useKegiatanDariNama'
-import { useIngatPengumuman } from '~/composables/usePengumumanDariJudul'
-import { apakahKeanggotaanNonaktif } from '~/utils/galat'
-import { urlKegiatan } from '~/utils/kegiatan'
-import { urlPengumuman } from '~/utils/pengumuman'
-import type { DashboardAdmin, DashboardAnggota, DashboardBendahara, StatusPembayaran } from '#shared/types/entitas'
+import { publikApi } from '~/api/publik'
+import { vMuncul, useLandingScroll } from '~/composables/useLandingScroll'
+import {
+  ALUR_LANDING,
+  FITUR_LANDING,
+  NAVIGASI_LANDING,
+  PERAN_LANDING,
+  TEKS_LANDING,
+  interpolasiAngka,
+  tampilAngka,
+  tampilPersenPublik
+} from '~/utils/landing'
+import type { PeranLanding } from '~/utils/landing'
 
-// KF-13, KF-06.1: Ringkasan beranda sesuai peran dan check-in cepat bagi Anggota.
-definePageMeta({ permissions: ['DASHBOARD'] })
-useHead({ title: 'Dashboard' })
+// Landing publik. Pengguna yang sudah login dialihkan ke /dashboard oleh auth.global.
+definePageMeta({ layout: false })
+useHead({ title: TEKS_LANDING.label })
 
-const auth = useAuthStore()
-const { rupiah, tanggalWaktu, persen } = useFormat()
-const ingatKegiatan = useIngatKegiatan()
-const ingatPengumuman = useIngatPengumuman()
-const toast = useToast()
+const config = useRuntimeConfig()
+const teks = TEKS_LANDING
+const tahun = new Date().getFullYear()
 
-const { data: hasil, pending, error, refresh } = await useApi(
-  'dashboard-utama',
-  () => dashboardApi.ambil()
+const menuTerbuka = ref(false)
+const kunciPeranAktif = ref<PeranLanding['kunci']>('anggota')
+
+const peranTerpilih = computed<PeranLanding>(() =>
+  PERAN_LANDING.find(p => p.kunci === kunciPeranAktif.value) ?? PERAN_LANDING[0]!
 )
 
-const dataAdmin = computed<DashboardAdmin | null>(() =>
-  hasil.value?.data.peran === 'Admin/Pengurus' ? hasil.value.data : null
+const {
+  progresScroll,
+  sudahDiscroll,
+  tampilKeAtas,
+  offsetParalaks,
+  seksiAktif,
+  progresHitung,
+  gulirKeAtas,
+  jalankanAnimasiAngka
+} = useLandingScroll(NAVIGASI_LANDING.map(item => item.id))
+
+// Fetch langsung ke back-end secara non-blocking (`lazy: true`) tanpa data dummy.
+// Saat endpoint belum tersedia di server, `ringkasan` bernilai `null` dan kartu menampilkan "-".
+const { data: hasil, pending } = useApi(
+  'landing-ringkasan',
+  () => publikApi.ringkasan(),
+  { lazy: true }
 )
 
-const dataAnggota = computed<DashboardAnggota | null>(() =>
-  hasil.value?.data.peran === 'Anggota' ? hasil.value.data : null
-)
+const ringkasan = computed(() => hasil.value?.data ?? null)
 
-const dataBendahara = computed<DashboardBendahara | null>(() =>
-  hasil.value?.data.peran === 'Bendahara' ? hasil.value.data : null
-)
-
-const grafikBendahara = computed(() => {
-  const daftar = dataBendahara.value?.arus_kas_bulanan ?? []
-  return {
-    labels: daftar.map(item => `${item.nama_bulan.slice(0, 3)} ${item.tahun}`),
-    nilai: daftar.map(item => Number(item.total_pemasukan))
-  }
+const adaDataStatistik = computed(() => {
+  const r = ringkasan.value
+  if (!r) return false
+  return [
+    r.total_anggota_aktif,
+    r.kegiatan_bulan_ini,
+    r.kegiatan_berlangsung,
+    r.rata_rata_kehadiran
+  ].some(n => typeof n === 'number' && Number.isFinite(n))
 })
 
-const tagihanFilterAwal = useState<{ id_periode?: string, id_kategori?: string, status?: StatusPembayaran, q?: string } | null>(
-  'tagihan-filter-awal',
-  () => null
+watch(adaDataStatistik, (tersedia) => {
+  if (tersedia) jalankanAnimasiAngka()
+}, { immediate: true })
+
+const nilaiAnggotaAktif = computed(() =>
+  tampilAngka(interpolasiAngka(ringkasan.value?.total_anggota_aktif, progresHitung.value))
 )
 
-async function bukaTagihanMenunggak(namaAnggota: string) {
-  tagihanFilterAwal.value = { q: namaAnggota, status: 'MENUNGGAK' }
-  await navigateTo('/iuran/tagihan')
-}
+const nilaiKegiatanBulanIni = computed(() =>
+  tampilAngka(interpolasiAngka(ringkasan.value?.kegiatan_bulan_ini, progresHitung.value))
+)
 
-const subjudulDashboard = computed(() => {
-  const nama = auth.pengguna?.nama
-  return nama
-    ? `Selamat datang kembali, ${nama}. Berikut ringkasan komunitas terkini.`
-    : 'Ringkasan aktivitas dan informasi komunitas terkini.'
+const nilaiKegiatanBerlangsung = computed(() =>
+  tampilAngka(interpolasiAngka(ringkasan.value?.kegiatan_berlangsung, progresHitung.value))
+)
+
+const nilaiRataKehadiran = computed(() => {
+  const mentah = ringkasan.value?.rata_rata_kehadiran
+  if (typeof mentah !== 'number' || !Number.isFinite(mentah)) return '-'
+  const kurva = 1 - Math.pow(1 - progresHitung.value, 3)
+  return tampilPersenPublik(Math.round(mentah * kurva * 10) / 10)
 })
-
-const checkinId = ref<string | null>(null)
-const sudahCheckinIds = ref(new Set<string>())
-const galatCheckin = ref('')
-
-async function checkinCepat(idKegiatan: string) {
-  checkinId.value = idKegiatan
-  galatCheckin.value = ''
-  try {
-    await presensiApi.checkin(idKegiatan)
-    const baru = new Set(sudahCheckinIds.value)
-    baru.add(idKegiatan)
-    sudahCheckinIds.value = baru
-    toast.add({ title: 'Check-in kehadiran berhasil dicatat.', color: 'success' })
-    await refresh()
-  } catch (e) {
-    if (isApiError(e) && e.status === 409) {
-      const baru = new Set(sudahCheckinIds.value)
-      baru.add(idKegiatan)
-      sudahCheckinIds.value = baru
-      await refresh()
-    } else {
-      galatCheckin.value = isApiError(e) ? e.message : 'Gagal melakukan check-in kehadiran.'
-    }
-  } finally {
-    checkinId.value = null
-  }
-}
 </script>

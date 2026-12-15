@@ -12,7 +12,7 @@
           Anda tidak memiliki hak akses ke halaman tersebut. Hubungi Admin bila Anda merasa ini keliru.
         </p>
         <div class="pt-1">
-          <UButton to="/" label="Kembali ke beranda" icon="i-lucide-house" />
+          <UButton to="/dashboard" label="Kembali ke beranda" icon="i-lucide-house" />
         </div>
       </div>
     </UCard>

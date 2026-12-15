@@ -62,6 +62,8 @@ ChartJS.register(
   Filler
 )
 
+ChartJS.defaults.font.family = '\'Xmind\', ui-sans-serif, system-ui, sans-serif'
+
 const props = withDefaults(defineProps<{
   judul: string
   deskripsi?: string

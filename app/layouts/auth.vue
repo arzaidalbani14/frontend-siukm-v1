@@ -7,15 +7,10 @@
       <div aria-hidden="true" class="pointer-events-none absolute -bottom-24 -left-16 size-64 rounded-full bg-emas-400/15 blur-3xl" />
 
       <!-- Header Brand -->
-      <div class="relative flex items-center gap-3">
-        <span class="flex size-10 items-center justify-center rounded-xl bg-emas-400 text-lg font-extrabold tracking-tight text-samudra-950 shadow-sm ring-2 ring-emas-200/80">
-          {{ config.public.appName.charAt(0) }}
-        </span>
-        <div>
-          <span class="block text-base font-bold tracking-wide text-white">{{ config.public.appName }}</span>
-          <span class="block text-xs text-langit-200">{{ config.public.appSubtitle }}</span>
-        </div>
-      </div>
+      <NuxtLink to="/" class="relative inline-block w-fit">
+        <span class="block text-base font-bold tracking-wide text-white">{{ config.public.appName }}</span>
+        <span class="block text-xs text-langit-200">{{ config.public.appSubtitle }}</span>
+      </NuxtLink>
 
       <!-- Konten Utama & Pemisahan Teks -->
       <div class="relative my-8 max-w-lg lg:my-0">

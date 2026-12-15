@@ -18,7 +18,7 @@ export interface GrupMenu {
 export const GRUP_MENU: GrupMenu[] = [
   {
     judul: null,
-    item: [{ label: 'Dashboard', to: '/', ikon: 'i-lucide-layout-dashboard', izin: ['DASHBOARD'] }]
+    item: [{ label: 'Dashboard', to: '/dashboard', ikon: 'i-lucide-layout-dashboard', izin: ['DASHBOARD'] }]
   },
   {
     judul: 'Keanggotaan',
@@ -65,7 +65,7 @@ export function menuUntuk(hakAkses: readonly string[]): GrupMenu[] {
 /** Judul topbar dari path (cocok persis, lalu awalan terpanjang). */
 export function judulHalaman(path: string): string {
   const cocok = GRUP_MENU.flatMap(g => g.item)
-    .filter(m => path === m.to || (m.to !== '/' && path.startsWith(`${m.to}/`)))
+    .filter(m => path === m.to || (path.startsWith(`${m.to}/`)))
     .sort((a, b) => b.to.length - a.to.length)[0]
   return cocok?.label ?? ''
 }

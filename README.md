@@ -70,4 +70,4 @@ tests/unit/     Vitest
 
 ## Status
 
-Fondasi (tugas awal CLAUDE.md bagian 17) selesai: scaffold, lapisan API, auth, layout, komponen bersama, halaman `/login`, `/akses-ditolak`, dan kerangka `/`. Sprint 1 menunggu penutupan celah kontrak (lihat komentar `// ASUMSI:` di `app/api/contract.ts`).
+Fondasi (tugas awal CLAUDE.md bagian 17) selesai: scaffold, lapisan API, auth, layout, komponen bersama, halaman `/login`, `/akses-ditolak`, dan kerangka `/dashboard` (`/` sementara dialihkan ke `/dashboard` sampai landing page dibuat). Sprint 1 menunggu penutupan celah kontrak (lihat komentar `// ASUMSI:` di `app/api/contract.ts`).

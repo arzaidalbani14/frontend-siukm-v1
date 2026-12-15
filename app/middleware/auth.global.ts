@@ -20,7 +20,7 @@ export default defineNuxtRouteMiddleware(async (to) => {
     dibutuhkan: null
   })
   if (alihan) {
-    const query = alihan === '/login' && to.path !== '/' ? { redirect: to.fullPath } : undefined
+    const query = alihan === '/login' && to.path !== '/dashboard' ? { redirect: to.fullPath } : undefined
     return navigateTo({ path: alihan, query })
   }
 })

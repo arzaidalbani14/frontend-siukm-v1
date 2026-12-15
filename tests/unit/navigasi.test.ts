@@ -31,7 +31,7 @@ describe('KF-15: menu sidebar mengikuti kode hak akses', () => {
 
 describe('judul topbar dan inisial', () => {
   it('judulHalaman memakai awalan terpanjang', () => {
-    expect(judulHalaman('/')).toBe('Dashboard')
+    expect(judulHalaman('/dashboard')).toBe('Dashboard')
     expect(judulHalaman('/anggota/12')).toBe('Daftar Anggota')
     expect(judulHalaman('/tidak-ada')).toBe('')
   })

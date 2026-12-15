@@ -99,3 +99,10 @@ export function normalisasiSesi(data: LoginRespons | MeRespons): Sesi {
     hakAkses: [...hakAkses]
   }
 }
+
+// ASUMSI: endpoint publik (tanpa token) `GET /publik/ringkasan` untuk halaman landing. BELUM ADA di
+// docs/fe.md (hanya /health, /auth/register, /auth/login yang publik; /dashboard butuh login).
+// Bentuk `data`: { total_anggota_aktif, kegiatan_bulan_ini, kegiatan_berlangsung, rata_rata_kehadiran? },
+// selaras dengan `ringkasan` dashboard Admin (tanpa data pribadi/keuangan). Bila endpoint belum tersedia,
+// halaman tetap memanggil endpoint secara senyap dan menampilkan "-" tanpa data dummy maupun galat.
+export const ENDPOINT_RINGKASAN_PUBLIK = '/publik/ringkasan'
